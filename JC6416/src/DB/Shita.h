@@ -246,6 +246,7 @@ public:
     pozen(const char* s, int i) : Shita(s,i) {}
 };
 
-// רישום הבדיקות של shita ושל ארבעת מפתחות ה-zeet ברישום ההעדפות (2b.1). נקרא מ-setup, לפני initBluetooth
-void registerShitaChecks();
+// רישום הבדיקות של shita ושל ארבעת מפתחות ה-zeet (2b.1), והגזירה ומחלקות ההטמעה של shita (2b.2), ברישום
+// ההעדפות. נקרא מ-setup, לפני initBluetooth
+void registerShitaPrefs();
 #endif

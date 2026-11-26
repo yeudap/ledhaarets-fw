@@ -130,6 +130,37 @@ struct PrefCheck
 };
 
 // ---------------------------------------------------------------------------
+// הטמעה אחרי כתיבה (2b.2): גזירה שהשכבה הבעלים רושמת, ומחלקות הטמעה שהמטמיע (Logic) מריץ
+// ---------------------------------------------------------------------------
+// מחלקות ההטמעה. המטמיע מריץ אותן בסדר קבוע: מקום (initPlace) → config (configStates) → יום (updateDayValues)
+enum PrefApplyClass : uint8_t
+{
+    PA_PLACE = 1,
+    PA_CONFIG = 2,
+    PA_DAY = 4
+};
+
+// סוג ההודעה אחרי ההטמעה: מזהה בלבד, המחרוזות אצל המטמיע
+enum PrefFeedback : uint8_t
+{
+    PF_NONE,
+    PF_ZMANIM,      // עיר ושיטה
+    PF_CUSTOM_PLACE // מקום מותאם (ofek = 0)
+};
+
+// מי כתב: התפריט (ב-loop, ההודעה מיד) או BLE (ב-callback, ההודעה מ-loop)
+enum PrefOrigin : uint8_t
+{
+    PO_MENU,
+    PO_BLE
+};
+
+// גזירה: כותבת את ההעדפות שנגזרות מהערך החדש, ומחזירה את סוג ההודעה
+using PrefDerive = PrefFeedback (*)();
+// המטמיע: מריץ את המחלקות בסדר הקבוע ומטפל בהודעה (נרשם על ידי Logic)
+using PrefApplier = void (*)(uint8_t classes, PrefFeedback feedback, PrefOrigin origin);
+
+// ---------------------------------------------------------------------------
 // UserPrefBase: מחלקת בסיס לגישה גנרית לכל העדפות
 // ---------------------------------------------------------------------------
 class UserPrefBase
@@ -585,7 +616,47 @@ public:
         return pref.decodeAndWrite(data, length);
     }
 
+    // -----------------------------------------------------------------------
+    // כתיבה עם הטמעה (2b.2): write, ואז הגזירה הרשומה והמחלקות שלה דרך המטמיע.
+    // הגזירה וההטמעה רצות כשהערך השתנה, או תמיד כשהדגל always מסומן (ofek, shita).
+    // -----------------------------------------------------------------------
+    // רישום גזירה ומחלקות הטמעה להעדפה. השכבה הבעלים קוראת לזה באתחול, לפני initBluetooth.
+    static void registerAction(const UserPrefBase &pref, PrefDerive derive, uint8_t classes, bool always);
+    // רישום המטמיע (Logic::init)
+    static void registerApplier(PrefApplier fn) { applier = fn; }
+
+    template <typename T>
+    static PrefWriteResult writeAndApply(UserPref<T> &pref, const typename PrefCheck<T>::value_type &value,
+                                         PrefOrigin origin)
+    {
+        PrefWriteResult result = write(pref, value);
+        applyAfterWrite(pref, result, origin);
+        return result;
+    }
+    static PrefWriteResult writeBytesAndApply(UserPrefBase &pref, const uint8_t *data, size_t length,
+                                              PrefOrigin origin)
+    {
+        PrefWriteResult result = writeBytes(pref, data, length);
+        applyAfterWrite(pref, result, origin);
+        return result;
+    }
+
 private:
+    static void applyAfterWrite(const UserPrefBase &pref, PrefWriteResult result, PrefOrigin origin);
+
+    // טבלת הפעולות: גזירה, מחלקות הטמעה והדגל always להעדפה
+    struct ActionEntry
+    {
+        const UserPrefBase *pref;
+        PrefDerive derive;
+        uint8_t classes;
+        bool always;
+    };
+    static constexpr size_t maxActions = 4;
+    static ActionEntry actions[maxActions];
+    static size_t numActions;
+    static PrefApplier applier;
+
     // טבלת הבדיקות: ההעדפה והפונקציה בטיפוס מחוק (מוחזרת ל-PrefCheck<T>::fn ב-write<T>).
     // registerCheck<T> מוודא שהטיפוס של הפונקציה מתאים להעדפה.
     struct CheckEntry
