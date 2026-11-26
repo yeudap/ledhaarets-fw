@@ -1774,6 +1774,107 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     measure `configStates` and `initPlace` per model (micros in the log), to decide whether P10 for the
     zmanim group can apply in the writer's context (13 `configStates` in one save) or needs the merge in
     `loop` first. After 2b.2: the owner decides between 2b.3 and P10 for the zmanim group.
+- **2b.2** (all models) — registered derivations, apply in a fixed order in the writer's context, the BLE
+  success screen from `loop`; `ofek` and `shita` only. Commits: `ca712f7` (tool), `3f41cb6` (JC6416),
+  `e3ac557` (JC4020), `87e43e7` (JC6432), then this docs commit. The change is identical in the three models
+  (the `+`/`-` lines of the three diffs are byte-identical).
+  - **Registry** (`Preferences/UserPreferences.h/.cpp`): `PrefApplyClass` (`PA_PLACE`, `PA_CONFIG`, `PA_DAY`),
+    `PrefFeedback` (`PF_NONE`, `PF_ZMANIM`, `PF_CUSTOM_PLACE`, ids only), `PrefOrigin` (`PO_MENU`, `PO_BLE`).
+    `registerAction(pref, derive, classes, always)` (4-entry table, 2 used), `registerApplier(fn)`.
+    `writeAndApply<T>` / `writeBytesAndApply` = `write` / `writeBytes`, then, for an accepted value that
+    changed or whose action is "always", the derivation and then the applier with the action's classes, the
+    derivation's feedback and the origin. `write` / `writeBytes` stay as in 2b.1 (no derivation, no apply).
+    No new include in `Preferences/`.
+  - **Derivations, registered by the owning layer:** `ofekDerive` (`DB/Place.cpp`, moved from
+    `SetOfekState::printUpdateSucc`: a city writes `nerot`, `homa`, `nz_hul`, `hul` with `operator=`; 0
+    returns the custom-place feedback and writes nothing), classes place + config + day, always;
+    `shitaDerive` (`DB/Shita.cpp`, moved from `ShitaState::setShita`: `setDefault`, its writes on
+    `operator=`), classes config + day, always. `registerPlaceChecks` / `registerShitaChecks` renamed
+    `registerPlacePrefs` / `registerShitaPrefs` (checks and action).
+  - **Applier** (`Logic::applyPrefs`, registered in `Logic::init`): from BLE swaps `currentState` to
+    `bl.updateState` during the computation only; `initPlace()` → `bl.configStates()` →
+    `mainState.updateDayValues = true`; the custom place clears `globalchangedOfek`. Menu: the message at
+    once (`printMessages`, default 1,000 ms), and it clears a pending BLE feedback. BLE: a mark (kind, time,
+    longest duration) under a `portMUX`, the only shared datum; the last kind wins (owner's decision).
+    `Logic::servicePrefFeedback`, first in `loop`: nothing while `currentState` is `updateState` or null (the
+    mark is kept); after `PREF_APPLY_QUIET_MS` = 600 without a new mark, one screen, then
+    `currentState->showStateScreen()`.
+  - **Menu message while a BLE feedback is pending (owner left it to the implementer): one screen.** The menu
+    message swallows the pending BLE feedback. Reason: the menu apply runs after the BLE apply, so its
+    message describes the final state; the BLE feedback shown after it would be older and out of order (for
+    example "zmanim updated" for a city after the menu set a custom place). It is the same rule as "the last
+    message wins" inside a quiet window. The BLE change itself is applied in both cases; only its screen is
+    merged. A BLE write that arrives during the menu message gets its own screen after it.
+  - **Measurement** (owner's addition 5): `Logic::applyPrefs` prints `apply: initPlace N us` and `apply:
+    configStates N us` to the serial log (`micros`), for every apply from the menu and from BLE. To be read on
+    the owner's clocks; they decide whether P10 for the zmanim group (13 `configStates` in one save) can
+    apply in the writer's context. The prints stay until the owner decides; their removal is a later step.
+  - **`handlePref`:** `writeBytesAndApply(*pref, valueStart, valueLen, PO_BLE)`, then `sendOk`. The
+    `getIndex() == 6 / 4` blocks, `bl.setOfekState` / `bl.setCustomState` / `bl.shitaState` and the
+    `currentState` swap are gone (P2 done).
+  - **Editors:** `ShitaState::okAction`, `SetOfekState::okAction` → `writeAndApply(…, PO_MENU)`;
+    `SetLon/LatCustomState::menuAction` → `write(nz_long / nz_lat)`, then `writeAndApply(ofek, 0, PO_MENU)`;
+    `SetGova/TimeZoneCustomState::okAction` → `write`, then `Logic::applyPrefs(place | config | day,
+    PF_NONE, PO_MENU)` directly, no message (temporary, P10); `SetHoma/HulCustomState::okAction` → `write`
+    only. `ShitaState::setShita`, `SetOfekState::printUpdateSucc` and `SetCustomState::printUpdateSucc`
+    removed (`SetCustomState` stays, empty: the base of the two coordinate editors).
+  - **Behavior changes (documented exceptions of the plan):** the BLE write response of `ofek` / `shita` comes
+    after the computation and without the message (before 2b.2: before the apply); the BLE success screen
+    comes about 0.6 s after the last write, from `loop`, one per group; for a city the message comes after
+    the apply, from the menu as well (before: first); F28 fixed (custom place from the menu while a city is
+    selected: `initPlace` runs after `ofek` = 0).
+  - **Found while implementing (a consequence of the approved design, for the owner):**
+    1. **The custom place in the city list.** `SetOfekState` lists `places[0]` (the custom place) as entry 0.
+       Choosing it in the menu now goes the `ofek` = 0 way, as from BLE: no derivation, the "custom place"
+       message, `globalchangedOfek` cleared. Before: the city path, so `nerot`, `homa`, `nz_hul` and `hul`
+       were rewritten from `places[0]`, and the message was "zmanim". `places[0]` is built from those same
+       preferences at the last `initPlace`, so the rewrite changed nothing, except after `homa` or `nz_hul`
+       was toggled in the menu without an `initPlace` (P11): then the old value came back. That revert no
+       longer happens. If the owner wants the old behavior, the derivation can treat the menu origin
+       differently (a small change in `ofekDerive` and its signature).
+    2. **The city's `nz_hul` / `hul` are written before `initPlace`** (before: after it). `initPlace` builds
+       `places[0]` from `nz_hul`, so while a city is active `places[0].hul` now follows the city at once; it is
+       rebuilt at every `initPlace` and is not the active place, so nothing visible.
+  - **Verification** (reference: the 2b.1 builds, same sources as HEAD `edaea7b`; `SOURCE_DATE_EPOCH=1763337600`):
+
+    | Model | `firmware.bin` | RAM | Compiler warnings |
+    |---|---|---|---|
+    | JC6416 | 2,059,104 → 2,059,280 (+176) | 59,084 → 59,148 | 0 |
+    | JC4020 | 2,053,728 → 2,053,904 (+176) | 59,116 → 59,180 | 0 |
+    | JC6432 | 2,070,480 → 2,070,688 (+208) | 59,836 → 59,908 | 0 |
+
+    - `prefs_contract.py check`: OK in all three.
+    - `prefs_write_test.py` (extended, `ca712f7`): source check PASS, 64/64 PASS in all three (the 2b.1 cases;
+      write / writeBytes never derive or apply; the action rules: on a change or always, never on a rejected
+      or bad write, derivation before the applier, the classes, the feedback and the origin; a key without
+      an action; "not always" on an unchanged value).
+    - `count_deps --compare` (tree of `edaea7b`), the same in all three: removed `CoreService →
+      States/ShitaState` (1), `→ States/OfekState` (2), `States/OfekState → Screens/messageScreen` (2),
+      `States/ShitaState → Screens/messageScreen` (1); added `Logic → UserPreferences` (24), `Logic →
+      Screens/messageScreen` (2), `Logic → States/OfekState` (2, `globalchangedOfek`); `CoreService →
+      States/State` 28 → 18, `CoreService → Logic` 13 → 8, `States/OfekState → UserPreferences` 2 → 28,
+      `DB/Place → DataPrefs` 14 → 22, `DB/Place → UserPreferences` 3 → 10, `DB/Shita → UserPreferences`
+      7 → 12. Totals: JC6416 418 / 7,454 → 417 / 7,488; JC4020 389 / 7,414 → 388 / 7,448; JC6432 436 /
+      8,170 → 435 / 8,204. Consumer sums 796 / 832 / 859 → 861 / 897 / 924 (+65, all `UserPreferences`;
+      the layers unchanged). `gen_deps_doc.py check` failed as expected (§3 graph: `main → Logic` 10 crosses
+      the threshold); `write` and the hand-written parts in this commit, then OK.
+    - flash_check (information only; intended change): JC6416 13 size-changed functions (alignment 1, manual
+      12), JC4020 15 (alignment 1, same-effects 2, manual 12), JC6432 13 (alignment 1, manual 12). Manual, in
+      all three: the edited functions (`CoreCallbacks::onWrite`, `Logic::init`, `loop`, the nine editors) and
+      `initPlace()`, whose only difference is that the `setValue<uint8_t>` of its `ofek` fallback is now an
+      out-of-line call instead of inlined (Place.cpp has more call sites). `nm`: removed `setShita`, both
+      `printUpdateSucc`, `register*Checks`, the out-of-line `UserPref<double>::setValue` (now inlined);
+      added `Logic::applyPrefs`, `Logic::servicePrefFeedback`, `UserPreferences::actions` / `numActions` /
+      `applier` / `registerAction` / `applyAfterWrite`, `writeAndApply<uint8_t>`, `ofekDerive`, `shitaDerive`,
+      `showPrefFeedback`, the four feedback statics, `register*Prefs`. Nothing else.
+    - grep: no `getIndex() ==`, `bl.shitaState`, `bl.setOfekState`, `bl.setCustomState`, `printUpdateSucc` or
+      `setShita()` of `ShitaState` left in the code. Contract strings: no UUID, `LEDHAARETS`, namespace or
+      `prefs.begin` line in any diff. `git ls-files --eol`: the 39 edited source files `w/crlf`; the tool files
+      LF.
+  - **Docs:** `preferences.md` §4 (the `shita` row), §5 (writes from the domain), §6.1–6.4, §6.6 (`shita`
+    from the app), §6.7; `dependencies.md` (above, and the notes on BLE, DB and the settings states); F28 removed
+    (fixed; text in git at `edaea7b`); P2 done; `CLAUDE.md` stage line.
+  - **Clock test (2b.2.x):** by the owner, on the commit builds; the list was sent with the stop.
 
 ### Decisions
 
@@ -1845,6 +1946,8 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   the menu).
 - **Impact:** none on the field or the app if the behavior is kept; internal only.
 - **Decided (2b plan):** the range check moves to the registered checks in 2b.1; the apply in 2b.2.
+- **Done:** 2b.1 (checks) and 2b.2 (apply: `handlePref` has no `getIndex()`, no `bl.*` and no DB constant in
+  the preference path).
 
 ### P3 — Contradicting bounds between the menu, the app and the comments (2a.4)
 
@@ -1998,7 +2101,8 @@ remain only in references to the app source (as reported by the user).
 Only findings that describe the current state are kept (open, accepted, intentional, won't fix,
 documentation only). Fixed findings were removed; their text is in git at `707d5d2`. F24 and F25,
 fixed in production `v7.10` and synced in Sync 7, were removed then; their text is in git at `33379aa`
-(the open part of F25 is now P1, F27 and P9). Numbers are not reused.
+(the open part of F25 is now P1, F27 and P9). F28, fixed in 2b.2, was removed then; its text is in git at
+`edaea7b`. Numbers are not reused.
 
 ### F3 — JC4020: TEXT write and display over BLE are disabled
 
@@ -2237,22 +2341,6 @@ scope).
 - **Status:** open. The fix belongs to the "last protection" row of the `roadmap.md` matrix (2b): a bound at
   the index for `font_list` at least, independent of the range check in Preferences.
 - **Models:** all three, with the color lists above; `MinhagState.cpp` is the same in all three.
-
-### F28 — Custom place from the menu while a city is selected: `place` stays on the city (2b plan)
-
-- **Where:** `SetCustomState::printUpdateSucc` (`src/States/OfekState.cpp`), called by
-  `SetLonCustomState::menuAction` and `SetLatCustomState::menuAction` after a coordinate is edited, and by
-  BLE for `ofek` = 0.
-- **What:** it calls `initPlace()` **before** `dataPrefs.place.ofek = 0`. `initPlace` (`src/DB/Place.cpp`)
-  rebuilds `places[0]` from the preferences and sets `place = &places[ofek]`. When the clock is on a city
-  from the list and the user edits a coordinate in the menu, `initPlace` runs while `ofek` is still the city,
-  so `place` points to the city; then `ofek` = 0 is saved. Until the next `initPlace` (a reboot, the height or
-  time zone editor, an `ofek` write) the clock computes and shows the city while `ofek` is 0.
-- **Not affected:** BLE. `handlePref` stores `ofek` = 0 before it calls `printUpdateSucc`, so `initPlace`
-  already sees 0, also when the clock was on a city before the app's place group.
-- **Status:** open; fixed in 2b.2 as a documented exception (owner's decision 3, "2b — plan"): the fixed
-  apply order writes first and runs `initPlace` after the writes.
-- **Models:** all three (`OfekState.cpp` and `Place.cpp` are the same in all three).
 
 ## Findings — app side (for information)
 

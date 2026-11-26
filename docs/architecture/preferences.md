@@ -75,7 +75,7 @@
 | 1 | `forceWrite` | U8 | `0` | — | — | **רישום מרכזי** | נועד לאיפוס מרחוק לברירות מחדל. לא בשימוש (9.1) |
 | 2 | `textPlace` | STR | `whaht otwun` | Place 1 | — | **נתונים · מקום** | שם המיקום המותאם, נטען ל-`places[0]` (9.8) |
 | 3 | — | — | — | — | — | **חור** | אינדקס לא בשימוש. המפתח `dayIndex` עשוי להישאר ב-`clk` בשעונים כרשומת NVS יתומה, ואף אחד לא קורא אותו (9.2) |
-| 4 | `shita` | U8 | `0` | DB 3, DayInfo 5, MinhagState 11 | EdotState r0/w1, Logic r1 (temp), ShitaState r2/w1 | **נתונים · שיטה** | שיטת החישוב (0-9). ראשית: בחירה דורסת 12 שיטות ו-`nerot`. מ-BLE נטמעת מיד דרך `ShitaState::setShita` |
+| 4 | `shita` | U8 | `0` | DB 3, DayInfo 5, MinhagState 11 | EdotState r0/w1, Logic r1 (temp), ShitaState r2/w1 | **נתונים · שיטה** | שיטת החישוב (0-9). ראשית: בחירה דורסת 12 שיטות ו-`nerot`. מ-BLE נטמעת מיד, דרך הגזירה הרשומה `shitaDerive` ו-`Logic::applyPrefs` (מ-2b.2; עד אז `ShitaState::setShita`) |
 | 5 | `eda` | U8 | `1` | DayInfo 18, MainStateInfoSets 4, MainStateTimeSets 2, Omer 6 | EdotState r6/w6 | **נתונים · מנהגים** | מנהג העדה |
 | 6 | `ofek` | U8 | `1` | DayInfo 1, MinhagState 1, Place 2 | Logic r1 (temp), OfekState r5/w2, Place w1 | **נתונים · מקום** | אינדקס העיר ברשימה; 0 = מקום מותאם. ראשית (9.10). מ-BLE נטמעת מיד, גם 0 וגם ≠0 |
 | 7 | `nz_lat` | BLOB | `32.07` | Place 2 | OfekState r1/w1 | **נתונים · מקום** | מיקום מותאם |
@@ -199,11 +199,11 @@
 - **צבעים ו-`clockFont` (תצוגה)** נקראים ב-`Logic::configStates` ומועתקים ל-`mainScreen`. `Screens` לא קורא אותם ישירות.
 - **`brightness` (תצוגה)** נקרא ב-`setup` (`main.cpp`).
 - **כתיבה מתוך הדומיין:**
-  - `Shita::setDefault` כותב 12 העדפות שיטה ואת `nerot` (המימושים בכל מחלקות השיטה, `orHachaim::setDefault` … `pozen::setDefault`, [Shita.cpp](../../JC6416/src/DB/Shita.cpp)). נקרא מ-`ShitaState::setShita` ([ShitaState.cpp](../../JC6416/src/States/ShitaState.cpp)), מהתפריט ומ-BLE.
+  - `Shita::setDefault` כותב 12 העדפות שיטה ואת `nerot` (המימושים בכל מחלקות השיטה, `orHachaim::setDefault` … `pozen::setDefault`, [Shita.cpp](../../JC6416/src/DB/Shita.cpp)). נקרא מהגזירה הרשומה של `shita` (`shitaDerive`, [Shita.cpp](../../JC6416/src/DB/Shita.cpp), מ-2b.2; עד אז `ShitaState::setShita`), מהתפריט ומ-BLE.
   - `myZmanim::setDefault` קורא גם את `nz_hul` כדי לבחור את `zmanTalit` ([Shita.cpp](../../JC6416/src/DB/Shita.cpp)). זו הקריאה היחידה של העדפת מקום בתוך `Shita`. בחירת עיר לא מריצה את `setDefault` מחדש (F15, סגור).
   - `initPlace` כותב את `ofek` כשהערך מחוץ לטווח ([Place.cpp](../../JC6416/src/DB/Place.cpp)).
 - **כתיבה של שתי העדפות בפעולה אחת:**
-  - `SetOfekState::printUpdateSucc` כותב גם את `nerot`, `homa`, `nz_hul` ו-`hul` מנתוני העיר שנבחרה ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)). נקרא מהתפריט (`SetOfekState::okAction`) ומ-BLE (`ofek` ≠ 0).
+  - הגזירה הרשומה של `ofek` (`ofekDerive`, [Place.cpp](../../JC6416/src/DB/Place.cpp), מ-2b.2; עד אז `SetOfekState::printUpdateSucc`) כותבת גם את `nerot`, `homa`, `nz_hul` ו-`hul` מנתוני העיר שנבחרה, כש-`ofek` ≠ 0. רצה מהתפריט (`SetOfekState::okAction`) ומ-BLE, גם כשהערך לא השתנה.
   - `EdotChabad` כותב גם את `shita`=4 (`EdotChabad::okAction`, [EdotState.cpp](../../JC6416/src/States/EdotState.cpp)).
 
 ## 6. תגובה לשינוי העדפה
@@ -213,12 +213,12 @@
 | מסלול | מה כותב | מה קורה אחרי הכתיבה |
 | --- | --- | --- |
 | מצב תפריט, `okAction` | `UserPref::setValue` → `save()` | תלוי במצב. פירוט בסעיף 6.3 |
-| BLE `PREF_OP_WRITE` (`handlePref`, [CoreService.cpp](../../JC6416/src/BLE/CoreService.cpp)) | `UserPreferences::writeBytes`: `decode`, הבדיקות הרשומות (`shita`, `ofek` וארבעת מפתחות צאת הכוכבים), ואז `setValue` → `save()` רק בשינוי (מ-2b.1; לפני כן `fromBytes()` → `save()` תמיד, בלי `setValue`) | רק אינדקס 6 (`ofek`) ואינדקס 4 (`shita`) מפעילים תגובה. פירוט בסעיף 6.4 |
+| BLE `PREF_OP_WRITE` (`handlePref`, [CoreService.cpp](../../JC6416/src/BLE/CoreService.cpp)) | `UserPreferences::writeBytesAndApply` (מ-2b.2; `writeBytes` מ-2b.1): `decode`, הבדיקות הרשומות (`shita`, `ofek` וארבעת מפתחות צאת הכוכבים), ואז `setValue` → `save()` רק בשינוי (לפני 2b.1 `fromBytes()` → `save()` תמיד, בלי `setValue`) | רק ל-`ofek` ול-`shita` רשומות גזירה והטמעה. פירוט בסעיף 6.4 |
 | BLE `PREF_OP_WRITE` עם המפתח `pin` | `authManager.setPin` | שמירה ב-`sec` בלבד |
 | BLE `TEXT_OP_WRITE/DELETE/SWAP` ([TextCommandHandler.cpp](../../JC6416/src/BLE/TextCommandHandler.cpp)) | `textPrefs[i] = …` | WRITE: מעדכן את `bl.mainState.numOfValidTexts`, `stateIndexNameSet` ו-`flagNameSetChanged`, כך שהטקסט מוצג מיד. DELETE: מעדכן את `numOfValidTexts`. SWAP: אין תגובה |
 | BLE `SYS_OP_SET_NAME` | `sys/dev_name` | `applyDeviceName`: שם ה-GAP וה-scan response מתעדכנים מיד |
-| `Shita::setDefault` | 12 שיטות ו-`nerot` | `ShitaState::setShita` ממשיך ל-`configStates`, ל-`updateDayValues` ולהודעת הצלחה |
-| `SetOfekState::printUpdateSucc` | `nerot`, `homa`, `nz_hul`, `hul` מנתוני העיר | `initPlace`, `configStates`, `updateDayValues`. פירוט בסעיף 6.3 |
+| `Shita::setDefault` (דרך `shitaDerive`) | 12 שיטות ו-`nerot` | `Logic::applyPrefs`: `configStates`, `updateDayValues` והודעת הצלחה |
+| `ofekDerive` (`ofek` ≠ 0) | `nerot`, `homa`, `nz_hul`, `hul` מנתוני העיר | `Logic::applyPrefs`: `initPlace`, `configStates`, `updateDayValues`, הודעה. פירוט בסעיף 6.3 |
 | `initPlace` | `ofek` (fallback) | — |
 | `SetResetPrefState` / `SetResetTextState` (`okAction`, [ConfigState.cpp](../../JC6416/src/States/ConfigState.cpp)) | `resetSimplePrefs` / `resetTextPrefs` | `ESP.restart()` |
 | `SetResetPassState` (`okAction`, [ConfigState.cpp](../../JC6416/src/States/ConfigState.cpp)) | `authManager.factoryReset` | `ESP.restart()` |
@@ -228,8 +228,8 @@
 
 | מנגנון | מה נשמר | העדפות | מה מרענן |
 | --- | --- | --- | --- |
-| `Logic::configStates` ([Logic.cpp](../../JC6416/src/Logic.cpp)) | `mainScreen.color*`, `mainScreen.clockFont`, `mainState.intervalTimeSet/InfoSet/NameSet`, `mainState.showTimeToNetz`, `numOfValidTexts`, וערכי temp של העורכים | 7 צבעים, `clockFont`, `intervalTime`, `intervalInfo`, `intervalIluy`, `netzClk` | `Logic::init` באתחול; `okAction` של `ColorState`, `MinhagState`, `SetTochen*`, `SetInputText`; `ShitaState::setShita`; `SetCustomState::printUpdateSucc` ו-`SetOfekState::printUpdateSucc` |
-| `initPlace` ([Place.cpp](../../JC6416/src/DB/Place.cpp)) | `places[0]` (המיקום המותאם), המצביע `place`, והגלובליים `lonPre/Int/Frac` ו-`latPre/Int/Frac` | `textPlace`, `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nerot`, `homa`, `nz_hul`, `ofek` | `setup` (`main.cpp`); `SetCustomState::printUpdateSucc` ו-`SetOfekState::printUpdateSucc` |
+| `Logic::configStates` ([Logic.cpp](../../JC6416/src/Logic.cpp)) | `mainScreen.color*`, `mainScreen.clockFont`, `mainState.intervalTimeSet/InfoSet/NameSet`, `mainState.showTimeToNetz`, `numOfValidTexts`, וערכי temp של העורכים | 7 צבעים, `clockFont`, `intervalTime`, `intervalInfo`, `intervalIluy`, `netzClk` | `Logic::init` באתחול; `okAction` של `ColorState`, `MinhagState`, `SetTochen*`, `SetInputText`; `Logic::applyPrefs` (מחלקת config: `ofek`, `shita`, עורכי הגובה ואזור הזמן; מ-2b.2) |
+| `initPlace` ([Place.cpp](../../JC6416/src/DB/Place.cpp)) | `places[0]` (המיקום המותאם), המצביע `place`, והגלובליים `lonPre/Int/Frac` ו-`latPre/Int/Frac` | `textPlace`, `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nerot`, `homa`, `nz_hul`, `ofek` | `setup` (`main.cpp`); `Logic::applyPrefs` (מחלקת place: `ofek`, עורכי הגובה ואזור הזמן; מ-2b.2) |
 | חישוב יום: `MainState::setNewDay` → `DayInfo::initDay` ×5 ([MainState.cpp](../../JC6416/src/States/MainState.cpp), [DayInfo.cpp](../../JC6416/src/DB/DayInfo.cpp)) | זמני היום (כל הווריאנטים), ערכי `DB`, שעון קיץ (`place->kaiz`), הפטרה, `startTimeToNetz` | `shita`, 12 שיטות, `nerot` (דרך `Shita::calc`), `shanim`, `shaonKaiz`, `nz_hul`, `eda` (הפטרה), `hul`, `netzClk` | חילוף יום (`isNewDay`), או `bl.mainState.updateDayValues = true`, שנבדק ב-`MainState::stateLoop` ([MainState.cpp](../../JC6416/src/States/MainState.cpp)) |
 | אתחול בלבד | בהירות הפאנל; הפעלת BLE | `brightness`, `bt` (`setup`, [main.cpp](../../JC6416/src/main.cpp)) | אתחול. בתפריט: `SetBrightnessState` קובע את `display` ישירות, ו-`SetBTState::okAction` קורא ל-`bleApplyState` |
 | קריאה בזמן שימוש | — | `clockFormat`, `timeFormat`, `dateFormat`, `leil`, כל בחירות "מה מוצג" ו"מה ומתי" (`dafHayomi` … `IORT`), `eda`, `homa` ו-`hul` ב-`MainStateInfoSets`, `zriha`/`shkiaa` (הבחירה בין הווריאנטים, ב-`DayInfo::getZriha/getShkiaa`) | — |
@@ -241,10 +241,12 @@
 | `ColorState` (7 צבעים) | `bl.configStates()` |
 | `MinhagState` (שיטות, `nerot`) | `bl.configStates()` ו-`updateDayValues = true` |
 | `MinhagShanimSetState` (`shanim`) | `dayInfo.setShanimLahurban()` ו-`updateDayValues = true` (`MinhagShanimSetState::okAction`, [MinhagState.cpp](../../JC6416/src/States/MinhagState.cpp)) |
-| `ShitaState` | `okAction` כותב את `shita` וקורא ל-`setShita` ([ShitaState.cpp](../../JC6416/src/States/ShitaState.cpp)): `shitot[shita]->setDefault()`, `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה. `setShita` משמש גם את BLE |
+| `ShitaState` | `okAction` (מ-2b.2): `UserPreferences::writeAndApply(shita, …, PO_MENU)` ([ShitaState.cpp](../../JC6416/src/States/ShitaState.cpp)): `setValue`, `shitaDerive` (`setDefault`), ואז `Logic::applyPrefs`: `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה מיד. אותו מסלול כמו BLE |
 | `EdotState` (`eda`, `hul`) | `updateDayValues = true` רק ב-`EdotBneiHul::okAction` ([EdotState.cpp](../../JC6416/src/States/EdotState.cpp)). בשאר: כתיבה בלבד |
-| `SetOfekState` (עיר מהרשימה) | `okAction` כותב את `ofek` וקורא ל-`printUpdateSucc` (`SetOfekState::okAction`, `SetOfekState::printUpdateSucc`, [OfekState.cpp](../../JC6416/src/States/OfekState.cpp)): הודעת הצלחה, `nerot` ו-`homa` מהעיר, `initPlace()`, `nz_hul` ו-`hul` מהעיר, `bl.configStates()`, `updateDayValues = true`. אחר כך עובר למסך הראשי. `printUpdateSucc` משמש גם את BLE (`ofek` ≠ 0) |
-| `SetCustomState` (מיקום מותאם) | `printUpdateSucc` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)): הודעת הצלחה, `initPlace()`, `ofek = 0`, `bl.configStates()`, `updateDayValues = true`. משמש גם את BLE (`ofek` = 0) |
+| `SetOfekState` (עיר מהרשימה) | `okAction` (מ-2b.2): `writeAndApply(ofek, …, PO_MENU)` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)): `setValue`, `ofekDerive` (`nerot`, `homa`, `nz_hul`, `hul` מהעיר), ואז `Logic::applyPrefs`: `initPlace()`, `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה. אחר כך עובר למסך הראשי. בחירת הרשומה 0 ברשימה (המיקום המותאם) מטופלת כמו `ofek` = 0: בלי גזירה, הודעת "מקום מותאם" |
+| `SetLonCustomState` / `SetLatCustomState` (מיקום מותאם) | `menuAction` אחרי עריכת קואורדינטה (מ-2b.2): `write(nz_long / nz_lat)`, ואז `writeAndApply(ofek, 0, PO_MENU)`: `initPlace()` (אחרי `ofek` = 0, F28 תוקן), `bl.configStates()`, `updateDayValues = true`, `globalchangedOfek = false`, הודעת הצלחה |
+| `SetGovaCustomState` / `SetTimeZoneCustomState` | `okAction` כשהערך השתנה: `write`, ואז `Logic::applyPrefs(place, config, day)` ישירות, בלי הודעה (זמני, P10) |
+| `SetHomaCustomState` / `SetHulCustomState` | `write` בלבד (P11) |
 | `SetShaonKaiz` | `setShaonKaitz()` או `setShaonHoref()` (מזיז את ה-RTC), ו-`updateDayValues = true` (`SetShaonKaiz::okAction`, [SetClockState.cpp](../../JC6416/src/States/SetClockState.cpp)) |
 | `SetClkFormat`, `SetDateFormat`, `SetTimeFormat`, `MinhagLeilState` | כתיבה בלבד (הערך נקרא בזמן שימוש) |
 | `FontState` | `mainScreen.clockFont` ו-`bl.mainState.morphing` נקבעים ישירות |
@@ -256,20 +258,20 @@
 ### 6.4 אחרי כתיבה מ-BLE (`PREF_OP_WRITE`)
 
 - **בדיקת טווח** (מ-2b.1: בדיקות שהשכבה הבעלים רושמת ברישום, `UserPreferences::registerCheck`; `ofekInRange` ב-[Place.cpp](../../JC6416/src/DB/Place.cpp), `shitaInRange` ו-`zeetInRange` ב-[Shita.cpp](../../JC6416/src/DB/Shita.cpp), נרשמות מ-`setup` לפני `initBluetooth`): `shita` ≥ `numOfShitot` ו-`ofek` ≥ `numOfOfeks` נדחים ב-`CORE_ERR_INVALID_VALUE`, ושום דבר לא נכתב. נבדקים גם `zeetCochavim`, `rabenuTam`, `zeetShabat` ו-`zeetZom`: ערך > `numOfZeetCochavin` (28) נדחה באותו אופן. שאר המפתחות לא נבדקים.
-- **כל מפתח:** `userPreferences.writeBytes(*pref, …)` (`handlePref`, `case PREF_OP_WRITE`, [CoreService.cpp](../../JC6416/src/BLE/CoreService.cpp)): `decode`, הבדיקות הרשומות, ואז `setValue`, שנשמר ל-NVS רק בשינוי (מ-2b.1; לפני כן `fromBytes()` ואז `save()` תמיד). אורך קצר מדי לטיפוס או דחייה של בדיקה: `CORE_ERR_INVALID_VALUE`. חוץ מ-`ofek` ו-`shita` אין קריאה ל-`configStates`, ל-`initPlace` או ל-`updateDayValues`. מתי השינוי משפיע תלוי במנגנון שמחזיק את ההעדפה (6.2):
+- **כל מפתח:** `userPreferences.writeBytesAndApply(*pref, …, PO_BLE)` (`handlePref`, `case PREF_OP_WRITE`, [CoreService.cpp](../../JC6416/src/BLE/CoreService.cpp); מ-2b.2, `writeBytes` מ-2b.1): `decode`, הבדיקות הרשומות, ואז `setValue`, שנשמר ל-NVS רק בשינוי (לפני 2b.1 `fromBytes()` ואז `save()` תמיד). אורך קצר מדי לטיפוס או דחייה של בדיקה: `CORE_ERR_INVALID_VALUE`. חוץ מ-`ofek` ו-`shita` אין קריאה ל-`configStates`, ל-`initPlace` או ל-`updateDayValues`. מתי השינוי משפיע תלוי במנגנון שמחזיק את ההעדפה (6.2):
   - נקראת בזמן שימוש: בציור הבא.
   - מוחזקת ב-`configStates`: בקריאה הבאה ל-`configStates`.
   - מוחזקת בחישוב היום: בחילוף היום הבא, או בפעם הבאה ש-`updateDayValues` נדלק.
   - `initPlace`, `brightness` ו-`bt`: באתחול הבא.
-- **אינדקסים 6 ו-4: הטמעה מיידית.** בשני המקרים BLE מחליף זמנית את `currentState` ל-`bl.updateState` (6.7), קורא לאותה פונקציה שהתפריט מפעיל, ואחר כך מצייר מחדש את המסך הקודם. ההטמעה רצה בתוך ה-callback של הכתיבה, אחרי שליחת ה-OK. **מתוכנן ב-2b** (refactor-log, "2b — plan"): נקודת כתיבה אחת ובדיקות רשומות (2b.1); גזירות, הטמעה בסדר קבוע ומשוב מ-`loop` (2b.2).
+- **`ofek` ו-`shita`: הטמעה מיידית (מ-2b.2).** הגזירה וההטמעה נרשמו על ידי השכבה הבעלים (`registerPlacePrefs`, `registerShitaPrefs`) עם הדגל always: הן רצות גם כשהערך לא השתנה. ההטמעה רצה בתוך ה-callback של הכתיבה, דרך `Logic::applyPrefs` ([Logic.cpp](../../JC6416/src/Logic.cpp)), שמחליף את `currentState` ל-`bl.updateState` רק בזמן החישוב (6.7), בלי הודעה. ה-OK נשלח אחרי החישוב. מסך ההצלחה מוצג מ-`loop` (`Logic::servicePrefFeedback`) אחרי 600ms בלי אירוע חדש: מסך אחד לקבוצת כתיבות, וההודעה האחרונה קובעת. לא בזמן ש-`currentState` הוא `updateState` (OTA, חישוב); הסימון נשמר. הודעה מהתפריט בולעת משוב BLE שממתין. `getIndex() == 4 / 6` יצא מ-BLE (P2).
 
-  | אינדקס | ערך | פונקציה | מה היא מבצעת, לפי הסדר |
-  | --- | --- | --- | --- |
-  | 6 `ofek` (`handlePref`, `case PREF_OP_WRITE`, [CoreService.cpp](../../JC6416/src/BLE/CoreService.cpp)) | 0 | `SetCustomState::printUpdateSucc` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)) | הודעת הצלחה, `globalchangedOfek = false`, `initPlace()`, `ofek = 0`, `bl.configStates()`, `updateDayValues = true` |
-  | 6 `ofek` | ≠ 0 | `SetOfekState::printUpdateSucc` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)) | הודעת הצלחה, `nerot` ו-`homa` מהעיר, `initPlace()`, `nz_hul` ו-`hul` מהעיר, `bl.configStates()`, `updateDayValues = true` |
-  | 4 `shita` (`handlePref`, `case PREF_OP_WRITE`) | כל ערך בטווח | `ShitaState::setShita` ([ShitaState.cpp](../../JC6416/src/States/ShitaState.cpp)) | `shitot[shita]->setDefault()`, `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה |
+  | מפתח | ערך | גזירה | מחלקות ההטמעה (`Logic::applyPrefs`, בסדר הזה) | הודעה |
+  | --- | --- | --- | --- | --- |
+  | `ofek` | 0 | אין | `initPlace()`, `bl.configStates()`, `updateDayValues = true`; `globalchangedOfek = false` | "מקום מותאם" |
+  | `ofek` | ≠ 0 | `ofekDerive` ([Place.cpp](../../JC6416/src/DB/Place.cpp)): `nerot`, `homa`, `nz_hul`, `hul` מהעיר | `initPlace()`, `bl.configStates()`, `updateDayValues = true` | "זמנים" |
+  | `shita` | כל ערך בטווח | `shitaDerive` ([Shita.cpp](../../JC6416/src/DB/Shita.cpp)): `shitot[shita]->setDefault()` | `bl.configStates()`, `updateDayValues = true` | "זמנים" |
 
-  `SetCustomState::printUpdateSucc` משמש בתפריט גם אחרי עריכת קו אורך או קו רוחב.
+  עד 2b.2: BLE קרא ל-`SetCustomState::printUpdateSucc`, `SetOfekState::printUpdateSucc` ו-`ShitaState::setShita` אחרי שליחת ה-OK, עם ההודעה בתוך ה-callback (לפני ההטמעה בעיר). זמני `initPlace` ו-`configStates` נרשמים ב-serial (`apply: … us`), למדידה.
 
 ### 6.5 מנגנוני רענון לפי שכבת יעד
 
@@ -303,7 +305,7 @@
 - **`brightness`:** אין היום מסלול שמחיל אותו מ-BLE. **מתוכנן:** הטמעה מיידית כחלק ממנגנון הפעולות של הרישום המרכזי (אחרי 2a), יחד עם הוספת כל ההגדרות לאפליקציה. לא כבלוק נוסף ב-`CoreService`.
 - **`bt`:** נטמע רק באתחול, וזה רצוי. כיבוי BLE מיידי היה מנתק את האפליקציה שכתבה את הערך לפני שהיא מקבלת תשובה. **חריג מכוון לדרישה ב-9.9.**
 
-**`shita` מהאפליקציה.** לפי קוד האפליקציה (`lib/ui/.../settings_times_tab.dart:299-330`, מחוץ לריפו, כפי שדווח), האפליקציה כותבת `shita`, ממתינה 500ms וקוראת בחזרה 12 שיטות ו-`nerot`, בהנחה שהקושחה הריצה `Shita::setDefault`. `ShitaState::setShita` רץ בתוך ה-callback של הכתיבה, ולכן הקריאה בחזרה מחזירה את ערכי השיטה החדשה.
+**`shita` מהאפליקציה.** לפי קוד האפליקציה (`lib/ui/.../settings_times_tab.dart:299-330`, מחוץ לריפו, כפי שדווח), האפליקציה כותבת `shita`, ממתינה 500ms וקוראת בחזרה 12 שיטות ו-`nerot`, בהנחה שהקושחה הריצה `Shita::setDefault`. הגזירה (`shitaDerive`, מ-2b.2; עד אז `ShitaState::setShita`) רצה בתוך ה-callback של הכתיבה, לפני ה-OK, ולכן הקריאה בחזרה מחזירה את ערכי השיטה החדשה.
 
 **העדפות ראשיות ותלויות.** האפליקציה כותבת את ההעדפה הראשית אחרונה:
 
@@ -318,12 +320,12 @@
 - **מה זה:** מצב שמשמעותו "המסך תפוס על ידי הודעה" ([UpdateState.cpp](../../JC6416/src/States/UpdateState.cpp)). ל-`UpdateState` אין `stateLoop` ואין מצבי המשך, ולכן כשהוא `currentState`, `loop` לא מצייר והכפתורים לא עושים כלום. זה כולל את האזור שמחוץ למסך ההודעות בשעונים הגדולים מ-JC4020, שבהם מסך ההודעות בגודל של JC4020.
 - **מקור:** נבנה למסך ההתקדמות של OTA (`UpdateState::showUpdateStartScreen` ושאר הפונקציות, נקראות מ-`BLE/OtaProtocol`), כדי שמידע מ-`loop` (למשל השניות שמתחלפות) לא יהבהב מעליו.
 - **הורחב** למקומות שצריכים להתנתק לרגע מהלולאה של המצב הראשי. התבנית: שמירת `currentState`, החלפה ל-`bl.updateState`, הודעה או פעולה, שחזור ו-`showStateScreen`.
-  - `handlePref`: ההטמעה של `ofek` ו-`shita` (6.4).
+  - ההטמעה של `ofek` ו-`shita` מ-BLE (6.4): מ-2b.2 ב-`Logic::applyPrefs`, סביב החישוב בלבד, בלי הודעה ובלי `showStateScreen` (עד אז ב-`handlePref`, עם ההודעה).
   - `handleAuth`: הודעת ההתחברות.
   - `handleSys`: `SYS_OP_RESTART`, בלי שחזור.
   - `onDisconnect` ([Bluetooth.cpp](../../JC6416/src/BLE/Bluetooth.cpp)): הודעת הניתוק.
   - `handleTime` מחליף ל-`bl.clockSetTime` ולא ל-`updateState`.
-- **ב-2b.2** (refactor-log, "2b — plan"): `updateState` נשאר סביב החישוב שרץ ב-callback של BLE, בלי הודעה. המשוב שמוצג מ-`loop` לא צריך אותו, כי `printMessages` חוסמת את `loop` לכל משך ההודעה.
+- **ב-2b.2** (בוצע): `updateState` נשאר סביב החישוב שרץ ב-callback של BLE, בלי הודעה. המשוב שמוצג מ-`loop` לא צריך אותו, כי `printMessages` חוסמת את `loop` לכל משך ההודעה. `Logic::servicePrefFeedback` לא מציג משוב כש-`currentState` הוא `updateState` (OTA, חישוב), והסימון נשמר עד שהמצב מתחלף.
 - **בעתיד:** אם ההודעות יפסיקו לחסום, זה המנגנון (או הכללה שלו לשכבה עליונה שתופסת את המסך) שימנע מ-`loop` לצייר מתחתיהן.
 
 ## 7. גישה כללית לכל ההעדפות (לא נספרו)
