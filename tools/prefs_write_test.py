@@ -3,8 +3,9 @@ prefs_write_test.py — tests the preference write entry point of each model on 
 
 Compiles a model's real registry code (<src>/Preferences/*.cpp, as tools/prefs_contract.py does) with
 tools/prefs_write_test/main.cpp, against the host stubs of tools/prefs_contract/stub, runs it, and
-checks every write case. The firmware sources are only read, never changed. Needs the 2b.1 registry
-(UserPreferences::write / writeBytes, UserPref<T>::decode); does not compile against older trees.
+checks every write case. The firmware sources are only read, never changed. Needs the 2b.2 registry
+(UserPreferences::write / writeBytes, UserPref<T>::decode since 2b.1; registerAction, registerApplier,
+writeAndApply / writeBytesAndApply since 2b.2); does not compile against older trees.
 
 What is tested (main.cpp, one line per case: PASS / FAIL, result, value after the write, NVS puts):
     * writing the value already in RAM (every default, through toBytes -> writeBytes) returns
@@ -14,12 +15,19 @@ What is tested (main.cpp, one line per case: PASS / FAIL, result, value after th
     * a preference without a check accepts any value of its type (as before 2b.1, P1);
     * short lengths per type (BAD_BYTES), negative I8 / I16, double, String with and without \0, a
       String cut at \0, a 70-byte String, a text slot;
-    * a change saves exactly once, with the new value; a rejected or bad write leaves the value and NVS.
+    * a change saves exactly once, with the new value; a rejected or bad write leaves the value and NVS;
+    * (2b.2) write / writeBytes never derive or apply; writeBytesAndApply / writeAndApply run the
+      registered derivation and then the applier, with the registered classes, the derivation's feedback
+      and the origin: on a change, or always for ofek and shita; never on a rejected or bad write; the
+      derivation runs before the applier; a key without an action does not call the applier.
 
-The checks themselves live in DB/Place.cpp and DB/Shita.cpp, which cannot be compiled on the host.
-main.cpp has copies; this script first verifies in the model's source that the bodies and the
-registrations are exactly those copies, that main.cpp calls registerPlaceChecks() and
-registerShitaChecks() before initBluetooth(), and passes the model's bounds to the build:
+The checks, the derivations and the applier live in DB/Place.cpp, DB/Shita.cpp and Logic.cpp, which
+cannot be compiled on the host. main.cpp has copies of the checks and recording stubs of the
+derivations and of the applier. This script first verifies in the model's source that the check bodies,
+the derivation bodies and the registrations are exactly the expected code, that main.cpp calls
+registerPlacePrefs() and registerShitaPrefs() before initBluetooth() and bl.servicePrefFeedback() first
+in loop(), that Logic::init registers Logic::applyPrefs, and that handlePref writes through
+writeBytesAndApply(..., PO_BLE) with no getIndex() == left, and passes the model's bounds to the build:
 numOfOfeks = the number of entries in places[] (DB/Place.cpp; initPlace sets it the same way),
 numOfShitot and numOfZeetCochavin from DB/Shita.h.
 
@@ -82,31 +90,57 @@ def model_bounds(src):
 
 def source_checks(src):
     """The registered checks in the model's source equal the copies in main.cpp. Returns error lines."""
-    place = read(os.path.join(src, 'DB', 'Place.cpp'))
-    shita = read(os.path.join(src, 'DB', 'Shita.cpp'))
-    main = read(os.path.join(src, 'main.cpp'))
+    def code(rel):
+        # comments removed, so that the checks compare code only
+        return re.sub(r'//[^\n]*', '', read(os.path.join(src, *rel.split('/'))))
+    place, shita, main = code('DB/Place.cpp'), code('DB/Shita.cpp'), code('main.cpp')
+    logic, core = code('Logic.cpp'), code('BLE/CoreService.cpp')
     want = [
+        # 2b.1: the checks
         ('DB/Place.cpp', place, 'static bool ofekInRange(const uint8_t &value) { return value < numOfOfeks; }'),
-        ('DB/Place.cpp', place, 'void registerPlaceChecks() { '
-                                'UserPreferences::registerCheck(dataPrefs.place.ofek, ofekInRange); }'),
         ('DB/Shita.cpp', shita, 'static bool shitaInRange(const uint8_t &value) { return value < numOfShitot; }'),
         ('DB/Shita.cpp', shita, 'static bool zeetInRange(const uint8_t &value) '
                                 '{ return value <= numOfZeetCochavin; }'),
-        ('DB/Shita.cpp', shita, 'void registerShitaChecks() { '
+        # 2b.1 + 2b.2: the registrations (checks, then the action), as registerChecks / registerActions
+        ('DB/Place.cpp', place, 'void registerPlacePrefs() { '
+                                'UserPreferences::registerCheck(dataPrefs.place.ofek, ofekInRange); '
+                                'UserPreferences::registerAction(dataPrefs.place.ofek, ofekDerive, '
+                                'PA_PLACE | PA_CONFIG | PA_DAY, true); }'),
+        ('DB/Shita.cpp', shita, 'void registerShitaPrefs() { '
                                 'UserPreferences::registerCheck(dataPrefs.zmanim.shita, shitaInRange); '
+                                'UserPreferences::registerAction(dataPrefs.zmanim.shita, shitaDerive, '
+                                'PA_CONFIG | PA_DAY, true); '
                                 'UserPreferences::registerCheck(dataPrefs.zmanim.zeetCochavim, zeetInRange); '
                                 'UserPreferences::registerCheck(dataPrefs.zmanim.rabenuTam, zeetInRange); '
                                 'UserPreferences::registerCheck(dataPrefs.zmanim.zeetShabat, zeetInRange); '
                                 'UserPreferences::registerCheck(dataPrefs.zmanim.zeetZom, zeetInRange); }'),
-        ('main.cpp', main, 'registerPlaceChecks(); registerShitaChecks(); '
+        # 2b.2: the real derivations (the stubs of main.cpp only record the calls)
+        ('DB/Place.cpp', place, 'static PrefFeedback ofekDerive() { uint8_t idx = dataPrefs.place.ofek; '
+                                'if (idx == 0) { return PF_CUSTOM_PLACE; } '
+                                'dataPrefs.zmanim.nerot= places[idx].nerot; '
+                                'dataPrefs.place.homa= places[idx].homa; '
+                                'if(places[idx].hul) { dataPrefs.place.nz_hul= 1; dataPrefs.minhagim.hul = 1; } '
+                                'if(!places[idx].hul) { dataPrefs.place.nz_hul= 0; dataPrefs.minhagim.hul = 0; } '
+                                'return PF_ZMANIM; }'),
+        ('DB/Shita.cpp', shita, 'static PrefFeedback shitaDerive() { '
+                                'shitot[dataPrefs.zmanim.shita]->setDefault(); return PF_ZMANIM; }'),
+        # setup and loop
+        ('main.cpp', main, 'registerPlacePrefs(); registerShitaPrefs(); '
                            'if(systemPrefs.bt == 1) initBluetooth();'),
+        ('main.cpp', main, 'void loop() { bl.servicePrefFeedback(); currentState->stateLoop();'),
+        ('Logic.cpp', logic, 'void Logic::init() { configStates(); initStates(); '
+                             'UserPreferences::registerApplier(Logic::applyPrefs); }'),
+        # BLE: one entry, origin BLE
+        ('BLE/CoreService.cpp', core, 'userPreferences.writeBytesAndApply(*pref, valueStart, valueLen, PO_BLE);'),
     ]
     errors = []
-    for name, text, code in want:
-        n = len(re.findall(ws(code), text))
+    for name, text, frag in want:
+        n = len(re.findall(ws(frag), text))
         if n != 1:
-            errors.append('%s: expected once, found %d: %s' % (name, n, code))
-    # nothing else registers a check, and only setup calls the registration functions
+            errors.append('%s: expected once, found %d: %s' % (name, n, frag))
+    if re.search(r'getIndex\s*\(\s*\)\s*==', core):
+        errors.append('BLE/CoreService.cpp: getIndex() == still used')
+    # nothing else registers a check or an action, and only setup calls the registration functions
     for root, _, files in os.walk(src):
         for fn in files:
             if not fn.endswith(('.cpp', '.h')):
@@ -114,12 +148,15 @@ def source_checks(src):
             path = os.path.join(root, fn)
             rel = os.path.relpath(path, src).replace('\\', '/')
             text = re.sub(r'//[^\n]*', '', read(path))
-            if rel not in ('DB/Place.cpp', 'DB/Shita.cpp', 'Preferences/UserPreferences.h') and \
-                    re.search(r'\bregisterCheck\s*\(', text):
-                errors.append('%s: unexpected registerCheck call' % rel)
-            calls = len(re.findall(r'\bregister(Place|Shita)Checks\s*\(\s*\)\s*;', text))
+            if rel not in ('DB/Place.cpp', 'DB/Shita.cpp', 'Preferences/UserPreferences.h',
+                           'Preferences/UserPreferences.cpp') and \
+                    re.search(r'\bregister(Check|Action)\s*\(', text):
+                errors.append('%s: unexpected registerCheck / registerAction call' % rel)
+            calls = len(re.findall(r'\bregister(Place|Shita)Prefs\s*\(\s*\)\s*;', text))
             if rel == 'main.cpp' and calls != 2:
                 errors.append('main.cpp: expected 2 registration calls, found %d' % calls)
+            elif rel != 'main.cpp' and fn.endswith('.cpp') and calls:   # headers: the declarations
+                errors.append('%s: unexpected registration call' % rel)
     return errors
 
 

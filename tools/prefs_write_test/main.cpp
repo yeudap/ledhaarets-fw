@@ -4,6 +4,8 @@
 // the same checks as the firmware (below), and writes through the registry entry point
 // (UserPreferences::writeBytes / write) as handlePref and the editors do. Prints one line per case:
 // PASS / FAIL, the result, the value after the write and the NVS puts of that key. Exit code 1 on a FAIL.
+// Since 2b.2 also the actions: writeBytesAndApply / writeAndApply with recording stubs of the
+// derivations and of the applier (the order of the calls, the classes, the feedback and the origin).
 //
 // The checks mirror DB/Place.cpp (ofekInRange) and DB/Shita.cpp (shitaInRange, zeetInRange), which
 // cannot be compiled on the host. prefs_write_test.py verifies, in the model's source, that their bodies
@@ -48,6 +50,75 @@ void registerChecks()
     UserPreferences::registerCheck(dataPrefs.zmanim.rabenuTam, zeetInRange);
     UserPreferences::registerCheck(dataPrefs.zmanim.zeetShabat, zeetInRange);
     UserPreferences::registerCheck(dataPrefs.zmanim.zeetZom, zeetInRange);
+}
+
+// --- 2b.2: actions (derivation + apply classes) and the applier -------------------------------------
+// The real derivations (ofekDerive in DB/Place.cpp, shitaDerive in DB/Shita.cpp) and the applier
+// (Logic::applyPrefs) need the rest of the firmware. The stubs below record every call in `events`, in
+// order; the ofek stub writes a marker into nerot (as the real one writes nerot from the city), so a case
+// can see that the derivation ran before the applier. prefs_write_test.py checks the real registrations.
+std::vector<std::string> events;
+uint8_t nerotAtApply = 0;
+
+PrefFeedback ofekDeriveStub()
+{
+    uint8_t idx = dataPrefs.place.ofek;
+    events.push_back("derive ofek " + std::to_string(idx));
+    if (idx == 0)
+        return PF_CUSTOM_PLACE;
+    dataPrefs.zmanim.nerot = static_cast<uint8_t>(idx % 50); // marker of the city
+    return PF_ZMANIM;
+}
+PrefFeedback shitaDeriveStub()
+{
+    events.push_back("derive shita " + std::to_string(static_cast<unsigned>(dataPrefs.zmanim.shita)));
+    return PF_ZMANIM;
+}
+// test-only action without "always", on a preference that has none in the firmware
+PrefFeedback timezoneDeriveStub()
+{
+    events.push_back("derive timezone");
+    return PF_NONE;
+}
+
+const char *feedbackName(PrefFeedback f)
+{
+    switch (f)
+    {
+    case PF_NONE: return "NONE";
+    case PF_ZMANIM: return "ZMANIM";
+    case PF_CUSTOM_PLACE: return "CUSTOM_PLACE";
+    }
+    return "?";
+}
+
+void applierStub(uint8_t classes, PrefFeedback feedback, PrefOrigin origin)
+{
+    std::string c;
+    c += (classes & PA_PLACE) ? "P" : "-";
+    c += (classes & PA_CONFIG) ? "C" : "-";
+    c += (classes & PA_DAY) ? "D" : "-";
+    nerotAtApply = dataPrefs.zmanim.nerot;
+    events.push_back("apply " + c + " " + feedbackName(feedback) + " " + (origin == PO_BLE ? "BLE" : "MENU"));
+}
+
+void registerActions()
+{
+    // as DB/Place.cpp registerPlacePrefs and DB/Shita.cpp registerShitaPrefs
+    UserPreferences::registerAction(dataPrefs.place.ofek, ofekDeriveStub, PA_PLACE | PA_CONFIG | PA_DAY, true);
+    UserPreferences::registerAction(dataPrefs.zmanim.shita, shitaDeriveStub, PA_CONFIG | PA_DAY, true);
+    // test only: the "changed only" rule
+    UserPreferences::registerAction(dataPrefs.place.timezone, timezoneDeriveStub, PA_DAY, false);
+    // as Logic::init
+    UserPreferences::registerApplier(applierStub);
+}
+
+std::string joinEvents()
+{
+    std::string s;
+    for (size_t i = 0; i < events.size(); i++)
+        s += (i ? " | " : "") + events[i];
+    return s.empty() ? "(none)" : s;
 }
 
 int failures = 0;
@@ -163,6 +234,50 @@ void typedCase(const char *name, UserPref<T> &pref, V value, PrefWriteResult exp
            expPuts);
 }
 
+void reportEvents(bool ok, const char *name, const char *key, PrefWriteResult r, const std::string &ev,
+                  PrefWriteResult expR, const std::string &expEv)
+{
+    std::printf("%s\t%s\t%s\t%s\tevents=%s\n", ok ? "PASS" : "FAIL", name, key, resultName(r), ev.c_str());
+    if (!ok)
+    {
+        std::printf("\texpected\t%s\tevents=%s\n", resultName(expR), expEv.c_str());
+        failures++;
+    }
+    else
+    {
+        passes++;
+    }
+}
+
+// One write through writeBytesAndApply (the BLE path of 2b.2): the result and the derivation / applier
+// calls, in order.
+void applyBytesCase(const char *name, const char *key, const std::vector<uint8_t> &bytes, PrefWriteResult expR,
+                    const std::string &expEv)
+{
+    UserPrefBase *p = find(key);
+    if (!p)
+    {
+        std::printf("FAIL\t%s\t%s\tkey not in allPrefs\n", name, key);
+        failures++;
+        return;
+    }
+    events.clear();
+    PrefWriteResult r = UserPreferences::writeBytesAndApply(*p, bytes.data(), bytes.size(), PO_BLE);
+    std::string ev = joinEvents();
+    reportEvents(r == expR && ev == expEv, name, key, r, ev, expR, expEv);
+}
+
+// One write through writeAndApply (the menu editors' path of 2b.2).
+template <typename T, typename V>
+void applyTypedCase(const char *name, UserPref<T> &pref, V value, PrefOrigin origin, PrefWriteResult expR,
+                    const std::string &expEv)
+{
+    events.clear();
+    PrefWriteResult r = UserPreferences::writeAndApply(pref, value, origin);
+    std::string ev = joinEvents();
+    reportEvents(r == expR && ev == expEv, name, pref.getKey(), r, ev, expR, expEv);
+}
+
 std::vector<uint8_t> u8(uint8_t v) { return {v}; }
 std::vector<uint8_t> le16(uint16_t v) { return {static_cast<uint8_t>(v & 0xFF), static_cast<uint8_t>(v >> 8)}; }
 std::vector<uint8_t> f64(double d)
@@ -182,6 +297,7 @@ int main()
 {
     setupPreferences();
     registerChecks();
+    registerActions();
 
     // Decision 2: writing the value already in RAM (here: every default) returns UNCHANGED and saves nothing.
     {
@@ -260,6 +376,41 @@ int main()
     bytesCase("String only \\0", "textPlace", str("\0", 1), PW_CHANGED, S(""));
     bytesCase("String no bytes", "textPlace", {}, PW_BAD_BYTES, S(""));
     bytesCase("text slot", "textInput1", str("vkkv\0", 5), PW_CHANGED, S("vkkv"));
+
+    // 2b.1 paths (write / writeBytes) never derive or apply, also for keys with an action
+    {
+        bool ok = events.empty();
+        std::printf("%s\twrite / writeBytes: no derivation, no apply (all cases above)\tevents=%s\n",
+                    ok ? "PASS" : "FAIL", joinEvents().c_str());
+        ok ? passes++ : failures++;
+    }
+
+    // 2b.2: write, then the registered derivation and apply classes; on a change, or always (ofek, shita)
+    applyBytesCase("apply shita changed", "shita", u8(5), PW_CHANGED, "derive shita 5 | apply -CD ZMANIM BLE");
+    applyBytesCase("apply shita same (always)", "shita", u8(5), PW_UNCHANGED,
+                   "derive shita 5 | apply -CD ZMANIM BLE");
+    applyBytesCase("apply shita rejected", "shita", u8(numOfShitot), PW_REJECTED, "(none)");
+    applyBytesCase("apply shita no bytes", "shita", {}, PW_BAD_BYTES, "(none)");
+    applyBytesCase("apply ofek city", "ofek", u8(3), PW_CHANGED, "derive ofek 3 | apply PCD ZMANIM BLE");
+    {
+        bool ok = nerotAtApply == 3;
+        std::printf("%s\tapply ofek city: derivation before apply\tnerot at apply=%u (expected 3)\n",
+                    ok ? "PASS" : "FAIL", static_cast<unsigned>(nerotAtApply));
+        ok ? passes++ : failures++;
+    }
+    applyBytesCase("apply ofek same city (always)", "ofek", u8(3), PW_UNCHANGED,
+                   "derive ofek 3 | apply PCD ZMANIM BLE");
+    applyBytesCase("apply ofek custom place", "ofek", u8(0), PW_CHANGED,
+                   "derive ofek 0 | apply PCD CUSTOM_PLACE BLE");
+    applyBytesCase("apply ofek rejected", "ofek", u8(numOfOfeks), PW_REJECTED, "(none)");
+    applyTypedCase("apply ofek 0 from menu, same (always)", dataPrefs.place.ofek, 0, PO_MENU, PW_UNCHANGED,
+                   "derive ofek 0 | apply PCD CUSTOM_PLACE MENU");
+    applyTypedCase("apply shita from menu", dataPrefs.zmanim.shita, 2, PO_MENU, PW_CHANGED,
+                   "derive shita 2 | apply -CD ZMANIM MENU");
+    applyBytesCase("apply, key without action", "dateFormat", u8(3), PW_CHANGED, "(none)");
+    applyBytesCase("apply not always, same", "timezone", u8(0xF4), PW_UNCHANGED, "(none)");
+    applyBytesCase("apply not always, changed", "timezone", u8(3), PW_CHANGED,
+                   "derive timezone | apply --D NONE BLE");
 
     std::printf("[summary] %d passed, %d failed\n", passes, failures);
     std::fflush(stdout);
