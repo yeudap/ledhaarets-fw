@@ -22,6 +22,48 @@ UserPreferences::UserPreferences() : forceWrite(forceWriteDef)
 UserPreferences::CheckEntry UserPreferences::checks[UserPreferences::maxChecks];
 size_t UserPreferences::numChecks = 0;
 
+// טבלת הפעולות והמטמיע (2b.2). מאותחלים לאפס לפני כל בנאי, ונמלאים באתחול.
+UserPreferences::ActionEntry UserPreferences::actions[UserPreferences::maxActions];
+size_t UserPreferences::numActions = 0;
+PrefApplier UserPreferences::applier = nullptr;
+
+void UserPreferences::registerAction(const UserPrefBase &pref, PrefDerive derive, uint8_t classes, bool always)
+{
+    if (numActions >= maxActions)
+    {
+        Serial.print("Too many preference actions, not registered: ");
+        Serial.println(pref.getKey());
+        return;
+    }
+    actions[numActions].pref = &pref;
+    actions[numActions].derive = derive;
+    actions[numActions].classes = classes;
+    actions[numActions].always = always;
+    numActions++;
+}
+
+// אחרי write: רק לערך שהתקבל; בשינוי, או תמיד כשהדגל always מסומן. הגזירה ואז המחלקות דרך המטמיע.
+void UserPreferences::applyAfterWrite(const UserPrefBase &pref, PrefWriteResult result, PrefOrigin origin)
+{
+    if (result != PW_CHANGED && result != PW_UNCHANGED)
+    {
+        return;
+    }
+    for (size_t i = 0; i < numActions; i++)
+    {
+        const ActionEntry &a = actions[i];
+        if (a.pref != &pref || (result == PW_UNCHANGED && !a.always))
+        {
+            continue;
+        }
+        PrefFeedback feedback = a.derive ? a.derive() : PF_NONE;
+        if (a.classes != 0 && applier != nullptr)
+        {
+            applier(a.classes, feedback, origin);
+        }
+    }
+}
+
 // כל ההעדפות לגישה גנרית - מערך קבוע ב-flash (2a.4). הסדר: textPrefs ואחריהן simplePrefs (allPrefs).
 UserPrefBase *const UserPreferences::allPrefsArray[numTextPrefs + numSimplePrefs] = {
         // textPrefs

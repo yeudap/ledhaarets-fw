@@ -159,7 +159,22 @@ static bool ofekInRange(const uint8_t &value)
     return value < numOfOfeks;
 }
 
-void registerPlaceChecks()
+// ofek derivation (2b.2, moved from SetOfekState::printUpdateSucc): a city sets nerot, homa, nz_hul and hul.
+// ofek 0 (custom place) derives nothing; the coordinate editors write it themselves.
+static PrefFeedback ofekDerive()
+{
+    uint8_t idx = dataPrefs.place.ofek;
+    if (idx == 0) { return PF_CUSTOM_PLACE; }
+    dataPrefs.zmanim.nerot= places[idx].nerot;
+    dataPrefs.place.homa= places[idx].homa;
+    if(places[idx].hul) { dataPrefs.place.nz_hul= 1; dataPrefs.minhagim.hul = 1; }
+    if(!places[idx].hul) { dataPrefs.place.nz_hul= 0;  dataPrefs.minhagim.hul = 0; }
+    return PF_ZMANIM;
+}
+
+void registerPlacePrefs()
 {
     UserPreferences::registerCheck(dataPrefs.place.ofek, ofekInRange);
+    // always: the same city rewrites the derived values and applies again (owner's decision 1, 2b plan)
+    UserPreferences::registerAction(dataPrefs.place.ofek, ofekDerive, PA_PLACE | PA_CONFIG | PA_DAY, true);
 }

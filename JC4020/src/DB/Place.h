@@ -150,7 +150,8 @@ public:
 };
 
 void initPlace();
-// registers the ofek check in the preference registry (2b.1); called from setup, before initBluetooth
-void registerPlaceChecks();
+// registers the ofek check (2b.1), derivation and apply classes (2b.2) in the preference registry;
+// called from setup, before initBluetooth
+void registerPlacePrefs();
 
 #endif

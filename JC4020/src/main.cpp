@@ -59,8 +59,8 @@ void setup()
   Serial.println("setup done.");
   Serial.print("SWversion: ");
   Serial.println(Metadata::SWversion);
-  registerPlaceChecks();
-  registerShitaChecks();
+  registerPlacePrefs();
+  registerShitaPrefs();
   if(systemPrefs.bt == 1) initBluetooth();
   // userPreferences.printAllValues();
   sleep(1);
@@ -69,6 +69,7 @@ void setup()
 
 void loop()
 {
+  bl.servicePrefFeedback();
   currentState->stateLoop();
   if (okButton.isPushed() && menuButton.isPushed())
   {

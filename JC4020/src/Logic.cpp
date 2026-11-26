@@ -36,6 +36,107 @@ void Logic::init()
 {
     configStates();
     initStates();
+    UserPreferences::registerApplier(Logic::applyPrefs);
+}
+
+// ---------------------------------------------------------------------------
+// Preference apply and its success screen (2b.2)
+// ---------------------------------------------------------------------------
+extern Logic bl;
+extern State* currentState;
+extern bool globalchangedOfek;
+
+// A BLE feedback is shown by loop once no new event came for this long (2b plan)
+static const uint32_t PREF_APPLY_QUIET_MS = 600;
+
+// The pending BLE feedback: written by the BLE task, read by loop; the only shared datum, under the portMUX.
+// The last event sets the kind (owner's decision); the duration is the longest of the events collected.
+static portMUX_TYPE prefFeedbackMux = portMUX_INITIALIZER_UNLOCKED;
+static PrefFeedback prefFeedbackKind = PF_NONE;
+static uint32_t prefFeedbackTime = 0;
+static uint16_t prefFeedbackDelay = 0;
+
+// both kinds use the default duration of the message screen, as before 2b.2
+static uint16_t prefFeedbackDelayOf(PrefFeedback kind)
+{
+    (void)kind;
+    return MessageScreen::defaultDelay;
+}
+
+static void showPrefFeedback(PrefFeedback kind, uint16_t delayMs)
+{
+    if (kind == PF_CUSTOM_PLACE)
+    {
+        messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbuwb  ifsgn", delayMs);
+    }
+    else
+    {
+        messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbnz  ifsgn", delayMs);
+    }
+}
+
+void Logic::applyPrefs(uint8_t classes, PrefFeedback feedback, PrefOrigin origin)
+{
+    // from BLE: loop draws nothing while the values are computed (updateState, preferences.md 6.7)
+    State* lastState = currentState;
+    if (origin == PO_BLE) { currentState = &bl.updateState; }
+    if (classes & PA_PLACE)
+    {
+        uint32_t t = micros();
+        initPlace();
+        Serial.printf("apply: initPlace %lu us\n", (unsigned long)(micros() - t));
+    }
+    if (classes & PA_CONFIG)
+    {
+        uint32_t t = micros();
+        bl.configStates();
+        Serial.printf("apply: configStates %lu us\n", (unsigned long)(micros() - t));
+    }
+    if (classes & PA_DAY) { bl.mainState.updateDayValues = true; }
+    if (feedback == PF_CUSTOM_PLACE) { globalchangedOfek = false; }
+    if (origin == PO_BLE) { currentState = lastState; }
+
+    if (feedback == PF_NONE) { return; }
+    if (origin == PO_BLE)
+    {
+        uint16_t d = prefFeedbackDelayOf(feedback);
+        portENTER_CRITICAL(&prefFeedbackMux);
+        prefFeedbackKind = feedback;
+        prefFeedbackTime = millis();
+        if (d > prefFeedbackDelay) { prefFeedbackDelay = d; }
+        portEXIT_CRITICAL(&prefFeedbackMux);
+    }
+    else
+    {
+        // A menu message swallows a pending BLE feedback: it is later, so it describes the final state
+        // (the same rule as "the last message wins").
+        portENTER_CRITICAL(&prefFeedbackMux);
+        prefFeedbackKind = PF_NONE;
+        prefFeedbackDelay = 0;
+        portEXIT_CRITICAL(&prefFeedbackMux);
+        showPrefFeedback(feedback, prefFeedbackDelayOf(feedback));
+    }
+}
+
+void Logic::servicePrefFeedback()
+{
+    // not during OTA, before init or during a computation; the mark is kept until the state changes
+    if (currentState == nullptr || currentState == &updateState) { return; }
+    uint32_t nowMs = millis();
+    PrefFeedback kind = PF_NONE;
+    uint16_t delayMs = 0;
+    portENTER_CRITICAL(&prefFeedbackMux);
+    if (prefFeedbackKind != PF_NONE && nowMs - prefFeedbackTime >= PREF_APPLY_QUIET_MS)
+    {
+        kind = prefFeedbackKind;
+        delayMs = prefFeedbackDelay;
+        prefFeedbackKind = PF_NONE;
+        prefFeedbackDelay = 0;
+    }
+    portEXIT_CRITICAL(&prefFeedbackMux);
+    if (kind == PF_NONE) { return; }
+    showPrefFeedback(kind, delayMs);
+    currentState->showStateScreen();
 }
 void Logic::configStates()
 {

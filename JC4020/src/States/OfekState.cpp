@@ -40,8 +40,9 @@ void SetHomaCustomState::showStateScreen()
 }
 void SetHomaCustomState::okAction()
 {
-    if(dataPrefs.place.homa==0) { dataPrefs.place.homa= 1; }
-    else { dataPrefs.place.homa= 0; } 
+    // write only, through the registry (2b.2)
+    if(dataPrefs.place.homa==0) { UserPreferences::write(dataPrefs.place.homa, 1); }
+    else { UserPreferences::write(dataPrefs.place.homa, 0); }
 }
 void SetOfekState::showStateScreen() 
 { 
@@ -65,10 +66,10 @@ void SetOfekState::downAction()
     this->ofekTemp++;
     this->ofekTemp %= numOfOfeks;
 }
-void SetOfekState::okAction() 
+void SetOfekState::okAction()
 {
-    dataPrefs.place.ofek= this->ofekTemp;
-    printUpdateSucc();
+    // write, derivation (the city's values) and apply through the registry; the message at once (2b.2)
+    UserPreferences::writeAndApply(dataPrefs.place.ofek, this->ofekTemp, PO_MENU);
 }
 void lonStr(char* buffer)
 {
@@ -145,8 +146,9 @@ void TimeZoneCustomState::showStateScreen()
 // hul
 void SetHulCustomState::okAction()
 {
-    if(dataPrefs.place.nz_hul==0) { dataPrefs.place.nz_hul= 1; dataPrefs.minhagim.hul= 1; }
-    else { dataPrefs.place.nz_hul= 0; dataPrefs.minhagim.hul= 0; } 
+    // write only, through the registry (2b.2)
+    if(dataPrefs.place.nz_hul==0) { UserPreferences::write(dataPrefs.place.nz_hul, 1); UserPreferences::write(dataPrefs.minhagim.hul, 1); }
+    else { UserPreferences::write(dataPrefs.place.nz_hul, 0); UserPreferences::write(dataPrefs.minhagim.hul, 0); }
 }
 
 // Gova
@@ -180,10 +182,9 @@ void SetGovaCustomState::okAction()
 {
     if(this->tempGova != dataPrefs.place.nz_height)
     {
-        dataPrefs.place.nz_height= this->tempGova;
-        initPlace();
-        bl.configStates();
-        bl.mainState.updateDayValues = true;   
+        // write through the registry; place, config and day marked directly, no message (2b.2, temporary, P10)
+        UserPreferences::write(dataPrefs.place.nz_height, this->tempGova);
+        Logic::applyPrefs(PA_PLACE | PA_CONFIG | PA_DAY, PF_NONE, PO_MENU);
     }
 }
 
@@ -218,10 +219,9 @@ void SetTimeZoneCustomState::okAction()
 {
     if(this->tempTZ != dataPrefs.place.timezone)
     {
-        dataPrefs.place.timezone= this->tempTZ;
-        initPlace();
-        bl.configStates();
-        bl.mainState.updateDayValues = true;   
+        // write through the registry; place, config and day marked directly, no message (2b.2, temporary, P10)
+        UserPreferences::write(dataPrefs.place.timezone, this->tempTZ);
+        Logic::applyPrefs(PA_PLACE | PA_CONFIG | PA_DAY, PF_NONE, PO_MENU);
     }
 }
 
@@ -279,8 +279,9 @@ void SetLonCustomState::menuAction()
         double_t lon = lonInt;
         lon += double(lonFrac)/100;
         lon *= lonPre;
-        dataPrefs.place.nz_long= lon;
-        printUpdateSucc();
+        // write through the registry, then ofek = 0 with its apply (custom place; initPlace after the writes, F28)
+        UserPreferences::write(dataPrefs.place.nz_long, lon);
+        UserPreferences::writeAndApply(dataPrefs.place.ofek, 0, PO_MENU);
     }
     this->changed=false;
     this->tempPre = lonPre;
@@ -410,8 +411,9 @@ void SetLatCustomState::menuAction()
         double_t lat = latInt;
         lat += double(latFrac)/100;
         lat *= latPre;
-        dataPrefs.place.nz_lat= lat;
-        printUpdateSucc();
+        // write through the registry, then ofek = 0 with its apply (custom place; initPlace after the writes, F28)
+        UserPreferences::write(dataPrefs.place.nz_lat, lat);
+        UserPreferences::writeAndApply(dataPrefs.place.ofek, 0, PO_MENU);
     }
     this->changed=false;
     this->tempPre = latPre;
@@ -497,25 +499,4 @@ void SetLatFrac::okAction()
         latFrac = tempFrac;
         this->changed=false;
     }
-}
-
-void SetCustomState::printUpdateSucc()
-{
-    messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbuwb  ifsgn"); 
-    globalchangedOfek = false;
-    initPlace();
-    dataPrefs.place.ofek= 0;
-    bl.configStates();
-    bl.mainState.updateDayValues = true;
-}
-void SetOfekState::printUpdateSucc()
-{
-    messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbnz  ifsgn");
-    dataPrefs.zmanim.nerot= places[dataPrefs.place.ofek].nerot;
-    dataPrefs.place.homa= places[dataPrefs.place.ofek].homa;
-    initPlace();
-    if(places[dataPrefs.place.ofek].hul) { dataPrefs.place.nz_hul= 1; dataPrefs.minhagim.hul = 1; }
-    if(!places[dataPrefs.place.ofek].hul) { dataPrefs.place.nz_hul= 0;  dataPrefs.minhagim.hul = 0; }
-    bl.configStates();
-    bl.mainState.updateDayValues = true;
 }

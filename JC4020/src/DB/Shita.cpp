@@ -39,9 +39,18 @@ static bool zeetInRange(const uint8_t &value)
     return value <= numOfZeetCochavin;
 }
 
-void registerShitaChecks()
+// גזירת shita (2b.2, הועברה מ-ShitaState::setShita): איפוס 12 השיטות לברירות המחדל של השיטה
+static PrefFeedback shitaDerive()
+{
+    shitot[dataPrefs.zmanim.shita]->setDefault();
+    return PF_ZMANIM;
+}
+
+void registerShitaPrefs()
 {
     UserPreferences::registerCheck(dataPrefs.zmanim.shita, shitaInRange);
+    // always: אותה שיטה מאפסת שוב את השיטות ומוטמעת (החלטה 1 של הבעלים, תוכנית 2b)
+    UserPreferences::registerAction(dataPrefs.zmanim.shita, shitaDerive, PA_CONFIG | PA_DAY, true);
     UserPreferences::registerCheck(dataPrefs.zmanim.zeetCochavim, zeetInRange);
     UserPreferences::registerCheck(dataPrefs.zmanim.rabenuTam, zeetInRange);
     UserPreferences::registerCheck(dataPrefs.zmanim.zeetShabat, zeetInRange);
