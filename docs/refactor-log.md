@@ -1729,9 +1729,8 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
       change).
     - `prefs_write_test.py`: source check PASS and 49/49 cases PASS in all three (all 125 defaults written
       back: `UNCHANGED`, no put; the six checks at their boundaries; short lengths per type; negative `I8` /
-      `I16`; `double`; String with and without `\0`, cut at `\0`, 70 bytes; a text slot). A mutation run of
-      the tool (a `setValue` that always saves, a zeet bound off by one, on a scratch copy) was not done: the
-      command was not approved in the session.
+      `I16`; `double`; String with and without `\0`, cut at `\0`, 70 bytes; a text slot). The mutation run
+      of the tool was done after the stop, with the owner's approval (2b.1.x below).
     - `count_deps --compare` (tree of `68e8fc8`), the same in all three: removed `CoreService → DB/Place`
       (2), `→ DB/Shita` (2), `→ DataPrefs` (4); added `main → DB/Shita` (1); `CoreService → UserPreferences`
       5 → 9; `DB/Shita → DataPrefs` +5, `→ UserPreferences` +5; `DB/Place → DataPrefs` +1, `→ UserPreferences`
@@ -1755,6 +1754,26 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     the order of the checks), `CLAUDE.md` stage line.
   - **Clock test (2b.1.x):** by the owner, on the commit builds; the list was sent with the stop. Then the
     detailed 2b.2 plan for approval.
+- **2b.1.x** (all models) — clock test of 2b.1, by the owner: **passed**. Two remarks, neither in the
+  firmware: the app keeps `homa` / `hul` on after a reset of the clock's preferences and a reconnect (AF1,
+  app side, for information); saving the app's zmanim tab shows no success screen and does not apply at once,
+  as in the field version (recorded in P10: the first candidate).
+  - **Mutation run of `prefs_write_test.py`** (owner's approval; JC6416, on a scratch copy of `tools/` and
+    `JC6416/src`, edited with the editor tool, one mutation at a time, restored before the next):
+    1. `setValue` saves also when the value is unchanged: detected, 5 cases FAIL (`shita same again`, `ofek 0
+       again`, `double same again`, `String without \0, same`, and the round trip of all 125 defaults); exit 1.
+    2. `zeetInRange` with `<` instead of `<=` in `DB/Shita.cpp`: detected by the source check only (the
+       boundary cases run the tool's copy of the check, by design); exit 1.
+    3. `UserPreferences::write` ignores the result of the checks: detected, 13 cases FAIL (every rejected
+       boundary of `shita`, `ofek` and the four zeet keys, and the cases after them); exit 1.
+  - **Owner's approval of the detailed 2b.2 plan** (sent with the stop), with additions: in one quiet window
+    with a city and a custom place, the last message wins; `servicePrefFeedback` shows nothing while
+    `currentState == &bl.updateState` (OTA, before init, during the computation) and keeps the mark until the
+    state changes; a menu message while BLE feedback is pending: implementer's choice, with the reason in the
+    report; clock tests add the app's content and zmanim tabs as a regression (no success screen, as today);
+    measure `configStates` and `initPlace` per model (micros in the log), to decide whether P10 for the
+    zmanim group can apply in the writer's context (13 `configStates` in one save) or needs the merge in
+    `loop` first. After 2b.2: the owner decides between 2b.3 and P10 for the zmanim group.
 
 ### Decisions
 
@@ -1913,6 +1932,12 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   - The direct marking from the height and time zone editors (without `applyClass`) is temporary in part 1;
     it is removed when `applyClass` covers all preferences.
   - When the dependents get an apply class, `Shita::setDefault` must write through `write`.
+- **First candidate (owner, 2b.1.x):** the app's zmanim tab: the 12 methods (`zriha`, `shkiaa`, `rabenuTam`,
+  `zeetCochavim`, `zmanTalit`, `alotHashahar`, `minhaG`, `sozksMga`, `soztMga`, `plagMinha`, `zeetShabat`,
+  `zeetZom`) and `nerot`, apply classes config and day, as `Set<X>State::okAction` in the menu. Today, also in
+  the field version, saving the tab shows no success screen and the change takes effect only when the
+  mechanism reads it again. Whether it can apply in the writer's context (13 `configStates` in one save) or
+  needs the merge in `loop` first is decided from the `configStates` / `initPlace` timings measured in 2b.2.
 - **Impact:** app: a success screen after more writes (one per group); field: none on stored values.
 
 ### P11 — `eda`, `homa` and the custom-place toggles have no apply (2b plan)
@@ -2228,3 +2253,18 @@ scope).
 - **Status:** open; fixed in 2b.2 as a documented exception (owner's decision 3, "2b — plan"): the fixed
   apply order writes first and runs `initPlace` after the writes.
 - **Models:** all three (`OfekState.cpp` and `Place.cpp` are the same in all three).
+
+## Findings — app side (for information)
+
+Found while testing the firmware; the app is outside this repo. No firmware change. Numbered AF#, not reused.
+
+### AF1 — App preferences are not reset between connections (2b.1.x)
+
+- **Where:** the app, `syncModifiedPreferences` and `AppPreferences` (as reported by the owner).
+- **What:** after a reset of the clock's preferences and a reconnect in the same app session, `homa` and
+  `hul` stay on in the app while the clock and its menu show them off. `syncModifiedPreferences` reads only
+  the preferences that differ from the default (the indexes from `PREF_OP_SYNC`), but `AppPreferences` keeps
+  the values of the previous connection. The same happens when switching between two clocks and after the demo
+  mode.
+- **Status:** fixed in the app by the owner: `resetToDefaults` after a successful `getModifiedIndices`.
+- **Firmware:** none; SYNC behaves as documented (`ble.md`).
