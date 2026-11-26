@@ -214,6 +214,12 @@ class Logic
     void initStates();
     void configStates();
     State* goToMenuCommand(MenuCommand command);
+    // Preference apply (2b.2): registered in the registry by init(); runs the classes in the fixed order
+    // place -> config -> day, in the writer's context. Also called directly by the height and time zone
+    // editors (temporary, P10).
+    static void applyPrefs(uint8_t classes, PrefFeedback feedback, PrefOrigin origin);
+    // The success screen of a BLE apply, from loop: after PREF_APPLY_QUIET_MS without a new event
+    void servicePrefFeedback();
 };
 
 #endif

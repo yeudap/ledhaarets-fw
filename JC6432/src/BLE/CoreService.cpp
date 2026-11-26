@@ -650,8 +650,9 @@ static void handlePref(const uint8_t* payload, size_t len)
                     }
 
                     // פענוח, הבדיקות שהשכבה הבעלים רשמה (טווח: ערך מחוץ לטווח היה גורם לקריאה מחוץ למערך)
-                    // וכתיבה - דרך נקודת הכתיבה של הרישום. נשמר ל-NVS רק בשינוי (2b.1)
-                    PrefWriteResult result = userPreferences.writeBytes(*pref, valueStart, valueLen);
+                    // וכתיבה - דרך נקודת הכתיבה של הרישום. נשמר ל-NVS רק בשינוי (2b.1).
+                    // אחריה הגזירה וההטמעה שנרשמו (ofek, shita), כאן ב-callback; מסך ההצלחה מ-loop (2b.2)
+                    PrefWriteResult result = userPreferences.writeBytesAndApply(*pref, valueStart, valueLen, PO_BLE);
                     if (result == PW_BAD_BYTES || result == PW_REJECTED)
                     {
                         sendErr(DOMAIN_PREF, PREF_OP_WRITE, CORE_ERR_INVALID_VALUE);
@@ -659,25 +660,6 @@ static void handlePref(const uint8_t* payload, size_t len)
                     }
 
                     sendOk(DOMAIN_PREF, PREF_OP_WRITE);
-                    // טיפול מיוחד: עדכון ofek (index 6) מצריך פעולה נוספת
-                    if (pref->getIndex() == 6)
-                    {
-                        State* lastState = currentState;
-                        currentState = &bl.updateState;
-                        if (valueStart[0] == 0) bl.setCustomState.printUpdateSucc();
-                        else bl.setOfekState.printUpdateSucc();
-                        currentState = lastState;
-                        currentState->showStateScreen();
-                    }
-                    // טיפול מיוחד: עדכון shita (index 4) מצריך פעולה נוספת
-                    if (pref->getIndex() == 4)
-                    {
-                        State* lastState = currentState;
-                        currentState = &bl.updateState;
-                        bl.shitaState.setShita();
-                        currentState = lastState;
-                        currentState->showStateScreen();
-                    }
                     return;
                 }
             }

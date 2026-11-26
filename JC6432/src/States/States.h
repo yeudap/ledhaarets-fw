@@ -757,7 +757,6 @@ class SetOfekState : public State
     void upAction();
     void downAction();
     void okAction();
-    void printUpdateSucc();
 };
 class CustomAreaState : public State
 {
@@ -776,10 +775,9 @@ class LonCustomState : public State
     public:
     void showStateScreen();
 };
-class SetCustomState : public State 
+class SetCustomState : public State
 {
     public:
-    void printUpdateSucc();
 };
 class SetLonCustomState : public SetCustomState 
 {
@@ -914,7 +912,6 @@ class ShitaState : public State
     void upAction();
     void downAction();
     void okAction();
-    void setShita();
 };
 
 // Edot

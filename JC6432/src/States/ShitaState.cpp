@@ -29,16 +29,9 @@ void ShitaState::downAction()
     this->shitaTemp++;
     this->shitaTemp %= numOfShitot;
 }
-void ShitaState::okAction() 
+void ShitaState::okAction()
 {
-    dataPrefs.zmanim.shita= this->shitaTemp;
-    setShita();
-}
-void ShitaState::setShita() 
-{
-    shitot[dataPrefs.zmanim.shita]->setDefault();
-    bl.configStates();
-    bl.mainState.updateDayValues = true;
-    messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbnz  ifsgn");
+    // write, derivation (setDefault) and apply through the registry; the message at once (2b.2)
+    UserPreferences::writeAndApply(dataPrefs.zmanim.shita, this->shitaTemp, PO_MENU);
 }
 
