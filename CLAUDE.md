@@ -136,7 +136,8 @@ the owner and recorded in refactor-log. Otherwise behavior stays identical.
 - **Later, each approved separately** — applying preference changes from BLE immediately
   (shared apply functions with the menu); NVS namespace per layer with migration; one
   project with `[env:<model>]` per model; per-module versioning; BLE layer identical in all
-  models; the decision on texts moves to Logic (F3).
+  models; the decision on texts moves to Logic (F3); diagnostics and support in three tracks
+  (dev logger, boot-loop protection, support report; `docs/architecture/roadmap.md`, "אבחון ותמיכה").
 
 Only the user changes the current stage.
 
