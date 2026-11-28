@@ -2147,6 +2147,20 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   write. Not done in part 1: a BLE write of `nz_hul` alone would also change `hul`.
 - **Impact:** app change; BLE behavior of `nz_hul`.
 
+### P16 — Editors that write the preference while scrolling (uniform-table mapping)
+
+- **Now:** `SetTimeFormat::upAction` / `downAction` (all three models) write `timeFormat` on every press, and
+  `menuAction` / `okAction` assign it to itself (F18). In JC4020, `SetTohenUpLine` / `SetTohenMiddleLine` write
+  `upLine` / `middleLine` on every press, and `menuAction` writes the original value back. In JC6432,
+  `MainState::upAction` / `downAction` write `screen` on every press of the main screen buttons. Every press is an
+  NVS write (only when the value changes, but scrolling changes it every time).
+- **Why:** NVS wear and time per press; and in the uniform table a write would run the row's apply on every
+  press.
+- **Suggested:** a preview from the editor's temp value, and one write on OK (the cancel path writes nothing).
+  For `screen` (a direct toggle on the main screen, not an editor): one write per press is the intended
+  behavior, so its row applies `setScreen` (after F29).
+- **Impact:** none on stored values; the menu behaves the same; fewer NVS writes.
+
 ## Findings
 
 References are by file and symbol (`src/` = `JC6416/src/` unless a model is named). Line numbers
@@ -2394,6 +2408,25 @@ scope).
 - **Status:** open. The fix belongs to the "last protection" row of the `roadmap.md` matrix (2b): a bound at
   the index for `font_list` at least, independent of the range check in Preferences.
 - **Models:** all three, with the color lists above; `MinhagState.cpp` is the same in all three.
+
+### F29 — JC6432: `setScreen` allocates the screen areas again without freeing them (uniform-table mapping)
+
+- **Where:** `MainScreen::setScreen` (`JC6432/src/Screens/MainScreen.cpp`) calls `display->clearScreen()` and
+  then `Big()` or `Small()`, which assign `new Area(...)` to every area pointer: 30 in `Big`, 52 in `Small`.
+  There is no `delete` anywhere in the file, so the previous areas are lost.
+- **Called from:** `Logic::configStates` (last line), `SetFontState::showStateScreen` (every move in the font
+  editor), `SetDateFormat::okAction`, `MainState::upAction` / `downAction` (the main screen toggle).
+  `configStates` runs from every C editor (colors, the 12 methods, `nerot`, intervals, `netzClk`), from every
+  BLE write of `ofek` / `shita` (2b.2 and before), and from the height and time zone editors.
+- **Effect (from reading, not measured):** a leak of about 0.7–1.5 KB per call (an `Area` is 12 bytes, plus the
+  heap overhead per allocation), and a cleared screen for a moment on every `configStates`. Over a long uptime
+  with many changes the free heap shrinks. P10 for the zmanim group with C would call it 13 times per save.
+- **Not affected:** JC6416, JC4020 (`configStates` has no `setScreen`).
+- **Status:** open; in production `v7.10` as well (the code is synced). Measuring `ESP.getFreeHeap()` before
+  and after a few color changes on a JC6432 would confirm it. Fix options for the owner: build the areas once and
+  only move them on a layout change, or free the old ones in `setScreen`; and take `setScreen` out of
+  `configStates` (it is needed only after a change of `screen`, `pref-table-mapping.md` §2, C9).
+- **Models:** JC6432.
 
 ## Findings — app side (for information)
 

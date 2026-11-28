@@ -67,8 +67,9 @@ but the content differs in many places.
 **Current stage: 2b** — preference write and apply (plan and decisions in refactor-log, "2b — plan").
 2b.0 (docs), 2b.1 and 2b.2 done (all three models; test tool `tools/prefs_write_test.py`); clock tests
 2b.1.x and 2b.2.x passed. Owner's design decisions after 2b.2: the uniform preference table and "a derived
-write is `setValue` only" (refactor-log, "Decisions"; roadmap 2b). Next: a read-only mapping for the
-uniform table and a plan to build it (P10 for the zmanim group inside it), stopped for approval.
+write is `setValue` only" (refactor-log, "Decisions"; roadmap 2b). The read-only mapping for the uniform
+table and the proposed plan (P10 for the zmanim group inside it) are in
+`docs/architecture/pref-table-mapping.md` (draft), waiting for the owner's approval; F29 and P16 recorded.
 
 **Stage 2a (closed)** — split `userPreferences` into per-layer structs. 2a.1 and 2a.2 are done
 in all three models (verification rules in `refactor-log.md`); `count_deps.py` counts access
