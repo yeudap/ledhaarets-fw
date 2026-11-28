@@ -1875,6 +1875,24 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     from the app), §6.7; `dependencies.md` (above, and the notes on BLE, DB and the settings states); F28 removed
     (fixed; text in git at `edaea7b`); P2 done; `CLAUDE.md` stage line.
   - **Clock test (2b.2.x):** by the owner, on the commit builds; the list was sent with the stop.
+- **2b.2.x** (owner's clocks) — clock test of 2b.2: **passed**. Tested: `shita` and a city from the app; the
+  app's place group (from a city to the custom place, and sending it again while `ofek` = 0, through the
+  "always" flag); the menu (a shita, the same city again, F28); saving the content tab; OTA; power off and on
+  with SYNC.
+  - **Measurements** (serial, `apply: … us`): JC6416 `initPlace` 34–54 µs, `configStates` 3,719–3,931 µs.
+  - **Conclusion for P10 (owner):** `configStates` takes about 4 ms, so saving the zmanim group (13 writes) is
+    about 50 ms inside the callback, which is acceptable. The merge in `loop` is not needed for that group.
+  - **Entry 0 of the city list** (custom place, "found while implementing" 1 of 2b.2): the new behavior is
+    accepted (the custom-place way, no derivation).
+  - **How the derivations write** (checked for the owner's decision 2 below): `ofekDerive` and
+    `Shita::setDefault` (through `shitaDerive`) write with `operator=`, that is `setValue` only: no check, no
+    derivation, no apply and no message. Already as decided.
+  - App side, for information: AF1b (the tabs load their values only in `initState`) and AF2 (`nz_hul` = 1
+    abroad means the US DST dates).
+  - Owner's design decisions after 2b.2 ("Decisions": the uniform preference table; a derived write is
+    `setValue` only), also in `roadmap.md` (2b section), and a new roadmap entry by the owner (diagnostics and
+    support in three tracks, Later; `1896d32`). The next task: a read-only mapping for the uniform table,
+    stopped for the owner's approval.
 
 ### Decisions
 
@@ -1908,6 +1926,37 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
 - **Writing a preference** (owner's decision, 2b plan): every write from BLE and from the editors moved
   in 2b goes through the registry entry point and saves only on a change; `ofek` and `shita` derive and
   apply always, even when the value is unchanged. Details: "2b — plan" above.
+- **The uniform preference table** (owner's decision after 2b.2; design only, documented after 2b.2.x; the
+  plan is a separate step):
+  - Every preference has one row in a `const` table in flash: `{ pref, check, derive, apply, feedback,
+    flags }`. Any field can be `nullptr`.
+    - `check`: a check in addition to the range in the metadata table, for example a range that depends on
+      the size of an array.
+    - `derive`: the effect on other preferences.
+    - `apply`: bringing the change into effect. A targeted update, or a request for a heavy action (PLACE /
+      CONFIG / DAY / RESTART) that runs once at the end of the round.
+    - `feedback`: the kind of message.
+    - `flags`: for example "always".
+  - The functions and the rows live in Logic (for example `Logic/PrefHandlers/<group>Handlers.cpp`), one file
+    per group of preferences.
+    - Preferences knows only the shape of the row and a pointer to the list of tables, so
+      `tools/prefs_contract.py` is not affected.
+    - Defaults and ranges stay in the Preferences data, as today.
+    - The table is `const`, without constructors, so that it sits in flash; checked with `nm`.
+  - Goal: full control of every preference (a change to one touches only its row); fewer side effects, for
+    example no full `configStates` for one row: `configStates` is broken up gradually into targeted actions.
+  - One row for every preference, also when all its fields are empty. A tool checks that every preference has
+    exactly one row.
+- **A derived write is `setValue` only** (owner's decision after 2b.2):
+  - `derive` writes other preferences with a plain assignment: no check, no further derivation, no apply and
+    no message. The values come from internal tables and are valid.
+  - The apply of the primary preference covers all the effects, including those of the preferences it
+    derived. There are no chains, so no depth limit is needed.
+  - Therefore the P10 item "`Shita::setDefault` must write through `write`" is removed.
+  - Instead of a runtime check: `prefs_write_test.py` checks that every value in the internal tables
+    (`places[]`, every shita in `setDefault`) is within the range of its preference.
+  - Checked in the 2b.2 code (2b.2.x): `ofekDerive` and `Shita::setDefault` already write with
+    `operator=` (`setValue`).
 
 ## Planned for next production release
 
@@ -2027,20 +2076,24 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   takes effect when its mechanism reads it again (`preferences.md` §6.2, §6.6).
 - **Why:** the requirement of `preferences.md` 9.9 (every change applies at once with a success screen).
 - **Suggested:**
-  - An `applyClass` (and feedback kind) for every row of the table.
+  - An `applyClass` (and feedback kind) for every row of the table; since the owner's decision after 2b.2,
+    a row of the uniform preference table ("Decisions").
   - When more preferences apply: merge the apply into one round in `loop`, after the quiet period. That
     needs a mutex between the writes in the BLE task and the computation in `loop` (`String` writes against
     `initPlace`). It is linked to the move from `String` to C strings; after it, a race at worst shows a
-    garbled text for a moment and does not damage the heap.
+    garbled text for a moment and does not damage the heap. Not needed for the zmanim group (2b.2.x
+    measurements, below).
   - The direct marking from the height and time zone editors (without `applyClass`) is temporary in part 1;
     it is removed when `applyClass` covers all preferences.
-  - When the dependents get an apply class, `Shita::setDefault` must write through `write`.
+  - (Removed by the owner's decision after 2b.2: "`Shita::setDefault` must write through `write`". A derived
+    write is `setValue` only; the apply of the primary preference covers the derived ones.)
 - **First candidate (owner, 2b.1.x):** the app's zmanim tab: the 12 methods (`zriha`, `shkiaa`, `rabenuTam`,
   `zeetCochavim`, `zmanTalit`, `alotHashahar`, `minhaG`, `sozksMga`, `soztMga`, `plagMinha`, `zeetShabat`,
   `zeetZom`) and `nerot`, apply classes config and day, as `Set<X>State::okAction` in the menu. Today, also in
   the field version, saving the tab shows no success screen and the change takes effect only when the
-  mechanism reads it again. Whether it can apply in the writer's context (13 `configStates` in one save) or
-  needs the merge in `loop` first is decided from the `configStates` / `initPlace` timings measured in 2b.2.
+  mechanism reads it again. **Measured in 2b.2.x:** `configStates` about 4 ms on JC6416 (3,719–3,931 µs),
+  `initPlace` 34–54 µs; a save of the group is about 50 ms in the callback, acceptable (owner): it can apply
+  in the writer's context, without the merge in `loop`.
 - **Impact:** app: a success screen after more writes (one per group); field: none on stored values.
 
 ### P11 — `eda`, `homa` and the custom-place toggles have no apply (2b plan)
@@ -2356,3 +2409,20 @@ Found while testing the firmware; the app is outside this repo. No firmware chan
   mode.
 - **Status:** fixed in the app by the owner: `resetToDefaults` after a successful `getModifiedIndices`.
 - **Firmware:** none; SYNC behaves as documented (`ble.md`).
+
+### AF1b — The content, zmanim and place tabs load their values only in `initState` (2b.2.x)
+
+- **Where:** the app, the three settings tabs (as reported by the owner).
+- **What:** a tab that is open during a reconnect keeps showing the old values. Saving from it writes them back
+  to the clock and overwrites, for example, a reset of the preferences.
+- **Fix (owner, for the app stage):** listen to `preferencesStream` and reload when there is no unsaved edit
+  (and not during a save).
+- **Firmware:** none.
+
+### AF2 — A place abroad gets `nz_hul` = 1, the US DST dates (2b.2.x, observation)
+
+- **What:** a place abroad (for example Dubai) gets `nz_hul` = 1, that is the US daylight-saving dates. In a
+  place without daylight saving this moves the time by mistake.
+- **Related:** the change of the meaning of `nz_hul` to a region (including a "no daylight saving" region).
+  Recorded as an observation; nothing decided.
+- **Firmware:** none in this stage (the city table and the custom-place editors write `nz_hul` as before).

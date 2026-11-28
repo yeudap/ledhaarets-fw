@@ -65,9 +65,10 @@ but the content differs in many places.
 ## Stages
 
 **Current stage: 2b** — preference write and apply (plan and decisions in refactor-log, "2b — plan").
-2b.0 (docs), 2b.1 and 2b.2 done (all three models; test tool `tools/prefs_write_test.py`); clock test of
-2b.1 (2b.1.x) passed. Now the stop for the owner's clock test of 2b.2 (2b.2.x); after it the owner decides
-between 2b.3 and P10 for the zmanim group.
+2b.0 (docs), 2b.1 and 2b.2 done (all three models; test tool `tools/prefs_write_test.py`); clock tests
+2b.1.x and 2b.2.x passed. Owner's design decisions after 2b.2: the uniform preference table and "a derived
+write is `setValue` only" (refactor-log, "Decisions"; roadmap 2b). Next: a read-only mapping for the
+uniform table and a plan to build it (P10 for the zmanim group inside it), stopped for approval.
 
 **Stage 2a (closed)** — split `userPreferences` into per-layer structs. 2a.1 and 2a.2 are done
 in all three models (verification rules in `refactor-log.md`); `count_deps.py` counts access
@@ -129,7 +130,7 @@ the owner and recorded in refactor-log. Otherwise behavior stays identical.
      the owning layer; BLE goes through them and saves only on a change. Then a stop for the owner's
      clock test. (Done; clock test 2b.1.x passed.)
   2. Registered derivations, apply in a fixed order in the writer's context, success screen from
-     `loop`; `ofek` and `shita` only. Detailed plan approved after 2b.1. (Done; clock test pending.)
+     `loop`; `ofek` and `shita` only. Detailed plan approved after 2b.1. (Done; clock test 2b.2.x passed.)
   3. The enforcement matrix (roadmap (א), (ב)). A separate stage, planned after the clock test of 2b.2.
   Immediate BLE apply for the other preferences stays under "Later" (P10).
 - **2** — Isolate the remaining layers behind interfaces and break couplings.
