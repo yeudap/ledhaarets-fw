@@ -1893,6 +1893,13 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     `setValue` only), also in `roadmap.md` (2b section), and a new roadmap entry by the owner (diagnostics and
     support in three tracks, Later; `1896d32`). The next task: a read-only mapping for the uniform table,
     stopped for the owner's approval.
+- **Uniform-table mapping** (docs, `f8b153f`) — read-only mapping and a proposed plan in
+  `docs/architecture/pref-table-mapping.md` (draft); F29 and P16 recorded. **Owner's decisions on it**
+  (29.11.2026): "Decisions" ("The uniform table after the mapping", "Preference feedback", "The place
+  model"); P10, P11, P15, P16 and F29 updated; app tasks in AF3; `preferences.md` §6.6 (`bt`). Where §4 of
+  the mapping differs, these decisions replace it. Next: a format for the decisions page (one row per
+  preference, per model), with the zmanim group as a sample, for the owner's approval before the page is
+  filled.
 
 ### Decisions
 
@@ -1933,8 +1940,9 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     - `check`: a check in addition to the range in the metadata table, for example a range that depends on
       the size of an array.
     - `derive`: the effect on other preferences.
-    - `apply`: bringing the change into effect. A targeted update, or a request for a heavy action (PLACE /
-      CONFIG / DAY / RESTART) that runs once at the end of the round.
+    - `apply`: bringing the change into effect, with only the lines that concern this preference. (The
+      heavy actions of the first version, PLACE / CONFIG / DAY / RESTART once at the end of the round,
+      were dropped after the mapping: "The uniform table after the mapping", below.)
     - `feedback`: the kind of message.
     - `flags`: for example "always".
   - The functions and the rows live in Logic (for example `Logic/PrefHandlers/<group>Handlers.cpp`), one file
@@ -1957,6 +1965,70 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     (`places[]`, every shita in `setDefault`) is within the range of its preference.
   - Checked in the 2b.2 code (2b.2.x): `ofekDerive` and `Shita::setDefault` already write with
     `operator=` (`setValue`).
+- **The uniform table after the mapping** (owner's decisions on `pref-table-mapping.md` §4, 29.11.2026):
+  - The row is `{ pref, check, derive, apply, feedback, flags }`. No `heavy` field, and no action
+    categories (PLACE / CONFIG / DAY / RESTART) in the definition. Shared helper functions are allowed,
+    for code reuse, but not as a category in the definition.
+  - `Logic::configStates` stays as it is, for its common use: setting everything once, for example at
+    init. The `apply` of each preference holds only the lines that concern it (taken from `configStates`
+    or from elsewhere) and does not call `configStates`. So the breakup of `configStates` (§4.4, 4d)
+    does not wait for a separate step: it happens while the rows are written.
+  - The menu and BLE behave the same. The flag `PH_BLE_APPLY` (§4.3) is dropped. The only difference is
+    that the app can present the options more conveniently.
+    - **Documented exception: `bt`.** Bluetooth is turned off and on only from the clock's menu. From BLE,
+      a read is allowed and a write is rejected. Reason: on a clock that is hard to reach, turning BLE off
+      by mistake from the app takes physical effort to turn it on again, so whoever can turn it off must be
+      whoever can turn it on, with physical access to the clock. Those who want BLE off, usually places
+      that do not want the capability at all, do it once at the start. The error code, and how the row
+      marks it (a flag, or a `check` that knows the origin of the write), are proposed in the decisions
+      page. Rejecting a write that is accepted today is a BLE contract change (`ble.md`), done as a
+      documented contract step. `preferences.md` §6.6.
+  - Direct and derived writes:
+    - A direct write, from the menu or from BLE, runs the `apply` of that preference.
+    - A derived write (from `derive`) is `setValue` only (above).
+    - The `apply` of the primary preference covers all the effects of the values it derived.
+  - The 12 methods: each has its own `apply`, which recomputes the day times, without `setDefault`.
+  - The place fields (height, longitude and the others) written directly: `apply` = rebuild `place` and
+    compute the times. In the app's custom-place group (9 writes) the intermediate states are
+    acceptable: they affect only the global `place`, not the times computation.
+- **Preference feedback** (owner's decision, 29.11.2026):
+  - One success screen, the same for every preference update. Time sync and firmware update, which are
+    not preferences, get their own text.
+  - The row's `feedback` field stays, as a decision per preference: show the success screen or not. The
+    default is to show it. Some preferences show no screen even on a direct write, mostly visual ones,
+    where the change is seen on the display at once. The decision per preference goes into the decisions
+    page.
+  - `derive` does not return a feedback kind (§4.1), since the screen is the same for all.
+  - A failure, for any reason: a new error screen on the clock. When the action came from the app, the
+    app shows an error as well.
+- **The place model** (redesign; owner's decision on the design, 29.11.2026; **when to do it is not
+  decided**):
+  - The fields in NVS are the source of truth. `place` is always built from the fields.
+  - The city list is a list of preset values:
+    - Choosing a city (from the menu, from the app, or on the map when the place is identified as a city
+      in the list) writes into the fields: latitude, longitude, height, time zone, `nz_hul`, `homa`,
+      `nerot` and the place name.
+    - On the map the list wins: when a city is identified, the list's data are used, which match the
+      known calendars, and not the point chosen.
+  - `ofek`: an index into the table of visible sunrise and sunset. Set by a choice from the list, or by
+    the app's identification of the near area. 0 = astronomical computation.
+  - `hul` is turned on and off by `nz_hul` on every change of place. A user who does not want it turns
+    it off. This closes P15.
+  - `shaonKaiz` is not affected by choosing a place. In automatic mode, the algorithm is chosen by the
+    region.
+  - Editing a field after choosing a city is the user's choice, and nothing intervenes. The only
+    exception:
+    - In the menu, editing the latitude or the longitude (not the height) resets `ofek` to 0 and the
+      name to "custom" ("מותאם אישית").
+    - In the app, a manual edit does not change `ofek`.
+  - The place name (`textPlace`) is a field like the others: from the list, the city's name; from the
+    app, the name from the map or a name the user edited; set by hand in the menu, "custom". In the
+    menu's city list, entry 0 is shown with the stored name.
+  - Field clocks need a one-time conversion: if `ofek` ≠ 0, the city's data are written into the
+    fields. This is a contract change, and a topic of its own.
+  - When: not decided. It is linked to the priorities, to the change of `nz_hul` to a region (0 Israel,
+    1 USA, 2 Europe, and a region without daylight saving; AF2), and to moving the visible table to the
+    zmanim category.
 
 ## Planned for next production release
 
@@ -2094,6 +2166,9 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   mechanism reads it again. **Measured in 2b.2.x:** `configStates` about 4 ms on JC6416 (3,719–3,931 µs),
   `initPlace` 34–54 µs; a save of the group is about 50 ms in the callback, acceptable (owner): it can apply
   in the writer's context, without the merge in `loop`.
+- **Owner's decision after the mapping (29.11.2026):** the menu and BLE behave the same, so the immediate
+  BLE apply comes with the rows of the uniform table, not as a flag turned on per group. The success screen
+  is the uniform one ("Preference feedback").
 - **Impact:** app: a success screen after more writes (one per group); field: none on stored values.
 
 ### P11 — `eda`, `homa` and the custom-place toggles have no apply (2b plan)
@@ -2103,6 +2178,9 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   the next day computation or `initPlace` (`preferences.md` §6.3).
 - **Why:** not the same as the menu's other editors; blocks "one apply function per preference".
 - **Suggested:** give them an apply class (day; place for `homa` and `nz_hul`) with P10.
+- **After the mapping (29.11.2026):** `homa` and `nz_hul` are covered by "The uniform table after the
+  mapping" ("Decisions"): a place field written directly rebuilds `place` and computes the times. The
+  `apply` of `eda` is set by the owner in the decisions page.
 - **Impact:** menu and app: the change shows at once; none on stored values.
 
 ### P12 — `SetShaonKaiz` moves the RTC by the chosen value, not the actual state (2b plan)
@@ -2146,6 +2224,8 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   the place group, and reads back the derived preferences (`nerot`, `homa`, `nz_hul`, `hul`) after an `ofek`
   write. Not done in part 1: a BLE write of `nz_hul` alone would also change `hul`.
 - **Impact:** app change; BLE behavior of `nz_hul`.
+- **Status:** closed by "The place model" ("Decisions"): `hul` follows `nz_hul` on every change of place,
+  and the app stops writing `hul` in the place group (AF3). Implemented with the place model.
 
 ### P16 — Editors that write the preference while scrolling (uniform-table mapping)
 
@@ -2159,6 +2239,11 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
 - **Suggested:** a preview from the editor's temp value, and one write on OK (the cancel path writes nothing).
   For `screen` (a direct toggle on the main screen, not an editor): one write per press is the intended
   behavior, so its row applies `setScreen` (after F29).
+- **Owner's decision (principle, 29.11.2026):**
+  - A preview while scrolling only in visual preferences with single or binary options.
+  - In every other editor, scrolling and going back save nothing; OK saves and returns.
+  - `screen` is a separate case: it is a general setting of the clock, not part of a menu. Decided later.
+  - A "preview" mode (write to RAM and apply, without saving to NVS) is a separate topic, for later.
 - **Impact:** none on stored values; the menu behaves the same; fewer NVS writes.
 
 ## Findings
@@ -2426,6 +2511,8 @@ scope).
   and after a few color changes on a JC6432 would confirm it. Fix options for the owner: build the areas once and
   only move them on a layout change, or free the old ones in `setScreen`; and take `setScreen` out of
   `configStates` (it is needed only after a change of `screen`, `pref-table-mapping.md` §2, C9).
+  Handled separately, as a point fix on production, not inside 2b (owner, 29.11.2026); ported here
+  afterwards.
 - **Models:** JC6432.
 
 ## Findings — app side (for information)
@@ -2457,5 +2544,18 @@ Found while testing the firmware; the app is outside this repo. No firmware chan
 - **What:** a place abroad (for example Dubai) gets `nz_hul` = 1, that is the US daylight-saving dates. In a
   place without daylight saving this moves the time by mistake.
 - **Related:** the change of the meaning of `nz_hul` to a region (including a "no daylight saving" region).
-  Recorded as an observation; nothing decided.
+  Recorded as an observation; nothing decided; see "Decisions", "The place model".
 - **Firmware:** none in this stage (the city table and the custom-place editors write `nz_hul` as before).
+
+### AF3 — App tasks from the owner's decisions after the uniform-table mapping (29.11.2026)
+
+- **What (tasks for the app, decided by the owner):**
+  - Read back the derived preferences after choosing a city.
+  - Show an error when the clock rejects a write ("Decisions", "Preference feedback").
+  - With the place model ("Decisions", "The place model"; timing not decided):
+    - a manual edit does not send `ofek` = 0;
+    - when the map identifies a city, only `ofek` is sent;
+    - the place group stops writing `hul`;
+    - `timeZoneId` is mapped to the region (`nz_hul`).
+- **Related:** AF1b (the tabs reload when the provider's preferences change), already recorded.
+- **Firmware:** the error screen and the place model, as decided; nothing in this step.
