@@ -1900,6 +1900,15 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   the mapping differs, these decisions replace it. Next: a format for the decisions page (one row per
   preference, per model), with the zmanim group as a sample, for the owner's approval before the page is
   filled.
+- **Decisions page** (docs) — `docs/architecture/pref-decisions.md` (draft, for the owner's review): one row
+  per preference and model, in the format the owner approved (identical rows merged, one models column, the
+  column "where the value is read" before the proposed apply, one table per group, Hebrew). **Owner's
+  decisions** (30.11.2026): `bt` without special protection ("Decisions", "The uniform table after the
+  mapping"); feedback by the row's field only ("Preference feedback"); the preview mechanism, chosen per
+  preference in the page (P16; the principle of 29.11.2026 removed); app tasks added to AF3. Found while
+  filling it: F30, F31, F32 (handled separately), F33; `showIsraeli` added to P11; a check under "The place
+  model" (`getZriha`); a correction in `pref-table-mapping.md` §1.5 (`upLine`). Next: the owner's review of
+  the page row by row, on the desired behavior.
 
 ### Decisions
 
@@ -1975,14 +1984,10 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     does not wait for a separate step: it happens while the rows are written.
   - The menu and BLE behave the same. The flag `PH_BLE_APPLY` (§4.3) is dropped. The only difference is
     that the app can present the options more conveniently.
-    - **Documented exception: `bt`.** Bluetooth is turned off and on only from the clock's menu. From BLE,
-      a read is allowed and a write is rejected. Reason: on a clock that is hard to reach, turning BLE off
-      by mistake from the app takes physical effort to turn it on again, so whoever can turn it off must be
-      whoever can turn it on, with physical access to the clock. Those who want BLE off, usually places
-      that do not want the capability at all, do it once at the start. The error code, and how the row
-      marks it (a flag, or a `check` that knows the origin of the write), are proposed in the decisions
-      page. Rejecting a write that is accepted today is a BLE contract change (`ble.md`), done as a
-      documented contract step. `preferences.md` §6.6.
+    - **`bt`: no special protection** (owner's decision, 30.11.2026; replaces the exception recorded on
+      29.11.2026, under which a BLE write was to be rejected). Its row is the same as in the menu
+      (`bleApplyState`). No flag and no new error code. The app does not show it (AF3). This is an
+      interface rule, not a contract change. What a BLE write of 0 does today: F32. `preferences.md` §6.6.
   - Direct and derived writes:
     - A direct write, from the menu or from BLE, runs the `apply` of that preference.
     - A derived write (from `derive`) is `setValue` only (above).
@@ -2001,6 +2006,9 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   - `derive` does not return a feedback kind (§4.1), since the screen is the same for all.
   - A failure, for any reason: a new error screen on the clock. When the action came from the app, the
     app shows an error as well.
+  - The feedback follows only the row's `feedback` field, with no detection of the origin (menu or BLE)
+    (30.11.2026). The app's behavior (apply at once or a save button, rate limiting on sliders) is decided
+    in the app stage (AF3).
 - **The place model** (redesign; owner's decision on the design, 29.11.2026; **when to do it is not
   decided**):
   - The fields in NVS are the source of truth. `place` is always built from the fields.
@@ -2029,6 +2037,8 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   - When: not decided. It is linked to the priorities, to the change of `nz_hul` to a region (0 Israel,
     1 USA, 2 Europe, and a region without daylight saving; AF2), and to moving the visible table to the
     zmanim category.
+  - To check when it is implemented (decisions page, §9): `DayInfo::getZriha` uses `ofek` > 4 when
+    `zriha` = 4 (`zrihaN + 2.5`), and the meaning of `ofek` changes in this model.
 
 ## Planned for next production release
 
@@ -2181,6 +2191,9 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
 - **After the mapping (29.11.2026):** `homa` and `nz_hul` are covered by "The uniform table after the
   mapping" ("Decisions"): a place field written directly rebuilds `place` and computes the times. The
   `apply` of `eda` is set by the owner in the decisions page.
+- **Added (decisions page, 30.11.2026):** `showIsraeli` is of the same kind. It is read in the day
+  computation (`DayInfo::setHaftara`, and `DayInfo::setTahanun` at mincha), but
+  `SetTohenBottomLineIsraeli::okAction` only writes. The page proposes D for it.
 - **Impact:** menu and app: the change shows at once; none on stored values.
 
 ### P12 — `SetShaonKaiz` moves the RTC by the chosen value, not the actual state (2b plan)
@@ -2239,12 +2252,29 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
 - **Suggested:** a preview from the editor's temp value, and one write on OK (the cancel path writes nothing).
   For `screen` (a direct toggle on the main screen, not an editor): one write per press is the intended
   behavior, so its row applies `setScreen` (after F29).
-- **Owner's decision (principle, 29.11.2026):**
-  - A preview while scrolling only in visual preferences with single or binary options.
-  - In every other editor, scrolling and going back save nothing; OK saves and returns.
+- **Owner's decision (29.11.2026, updated 30.11.2026):**
+  - Which preferences get a preview is decided per preference, in the decisions page
+    (`pref-decisions.md`, the column "תצוגה מקדימה"). The principle of 29.11.2026 (a preview only in visual
+    preferences with single or binary options) is removed.
+  - Without a preview: scrolling and going back save nothing; OK saves and returns.
+  - The preview mechanism (30.11.2026):
+    - Scrolling: the value goes into the preference's `_value` (RAM), and the row's `apply` runs. No NVS
+      save and no success screen.
+    - Back (cancel): the original value returns to `_value`, and the `apply` runs again.
+    - OK: an explicit save to NVS (`save`, with no comparison to `_value`, which scrolling already
+      updated), and feedback by the row.
+    - The `apply` is the same on every screen. It does not depend on whether the clock shows the editor or
+      the main screen.
   - `screen` is a separate case: it is a general setting of the clock, not part of a menu. Decided later.
-  - A "preview" mode (write to RAM and apply, without saving to NVS) is a separate topic, for later.
-- **Impact:** none on stored values; the menu behaves the same; fewer NVS writes.
+- **Open for the implementation (not decided now): BLE during a preview.** While an editor previews a value,
+  BLE can write or read the same preference:
+  - a BLE write during the preview: the cancel puts the original value back into RAM over the value BLE
+    wrote, while NVS keeps the BLE value, so RAM and NVS differ until the next boot;
+  - a BLE read (`PREF_OP_READ`, `PREF_OP_SYNC`) during the preview returns the value in RAM, which is not
+    saved.
+  The implementation step must answer this. How is not decided.
+- **Impact:** none on stored values; fewer NVS writes; a cancel also restores what the preview changed
+  (today it does not in the font editor, F31).
 
 ## Findings
 
@@ -2515,6 +2545,55 @@ scope).
   afterwards.
 - **Models:** JC6432.
 
+### F30 — Changing `netzClk` does not recompute the countdown start (decisions page)
+
+- **Where:** `startTimeToNetz` (sunrise minus `netzClk` minutes) is computed only in `MainState::setNewDay`.
+  `SetTohenBottomLineNetzSet::okAction` writes and calls `configStates`, which updates only
+  `showTimeToNetz` (`netzClk != 0`).
+- **Effect:** changing the minutes (for example from 10 to 20) takes effect only at the next day computation.
+  Turning it on or off takes effect at once.
+- **Status:** open; in production `v7.10` as well. The `apply` proposed in the decisions page (the C6 line
+  and D) fixes it, as an intended behavior change.
+- **Models:** all three.
+
+### F31 — Cancel in the font editor does not restore the font (decisions page)
+
+- **Where:** `SetFontState::upAction` / `downAction` write `mainScreen.clockFont` on every press (a preview),
+  and `SetFontState::showStateScreen` sets `bl.mainState.morphing` by the temp value. On leaving with the menu
+  button, `SetFontState::menuAction` restores only `fontTemp`.
+- **Effect:** after scrolling and going back without OK, the main screen shows the last font scrolled to,
+  until the next `configStates` (boot, or OK in an editor that calls it), while the stored value is the old
+  one. `morphing` also stays on if the scrolling stopped on the morphing font (4; 0 in JC6432), since
+  `MainState::showStateScreen` only turns it on.
+- **Status:** open; in production `v7.10` as well. The preview mechanism (P16) fixes it: the cancel runs the
+  `apply` again with the original value.
+- **Models:** all three.
+
+### F32 — Turning BLE off lasts only until the next disconnect (decisions page)
+
+- **Where:** `bleApplyState(false)` (`BLE/Bluetooth.cpp`) only stops advertising; it does not end an existing
+  connection. `onDisconnect` calls `NimBLEDevice::startAdvertising()` without checking `bt`. `setup` calls
+  `initBluetooth` only when `bt` = 1.
+- **Effect:**
+  - Turning BLE off while a client is connected (always, from BLE; from the menu, when a client is
+    connected) is undone at the disconnect. BLE is really off only after the next boot.
+  - Turning BLE on from the menu after a boot with `bt` = 0 calls `getAdvertising()->start()` without
+    `initBluetooth`. What happens then needs a check on a clock.
+  - For the decision on `bt` ("Decisions"): a BLE write of 0 does not disconnect the app, but after a power
+    cut the clock comes up without BLE.
+- **Status:** open; in production `v7.10` as well. **Handled separately, not as part of the current
+  refactor** (owner, 30.11.2026).
+- **Models:** all three.
+
+### F33 — JC4020: `upLine` has no effect outside its editor (decisions page)
+
+- **Where:** in JC4020 `upLine` is read only by its editor (`SetTohenUpLine`) and by the C8 line of
+  `configStates`. Nothing on the main screen reads it. `SetTohenUpLine::okAction` calls `configStates`.
+- **Effect:** the preference can be set, and changes nothing on the main screen.
+- **Also:** `pref-table-mapping.md` §1.5 said "W בלבד; נקרא בציור" for it; corrected there.
+- **Status:** open; for the owner (remove the editor, or connect it to the display).
+- **Models:** JC4020 (JC6416 and JC6432 have no editor and no reader).
+
 ## Findings — app side (for information)
 
 Found while testing the firmware; the app is outside this repo. No firmware change. Numbered AF#, not reused.
@@ -2557,5 +2636,8 @@ Found while testing the firmware; the app is outside this repo. No firmware chan
     - when the map identifies a city, only `ofek` is sent;
     - the place group stops writing `hul`;
     - `timeZoneId` is mapped to the region (`nz_hul`).
+  - Do not show `bt` (an interface rule, "Decisions", 30.11.2026).
+  - To decide in the app stage: apply at once or a save button, and rate limiting on sliders ("Preference
+    feedback", 30.11.2026).
 - **Related:** AF1b (the tabs reload when the provider's preferences change), already recorded.
 - **Firmware:** the error screen and the place model, as decided; nothing in this step.

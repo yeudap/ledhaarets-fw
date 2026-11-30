@@ -70,8 +70,10 @@ but the content differs in many places.
 write is `setValue` only" (refactor-log, "Decisions"; roadmap 2b). The read-only mapping for the uniform
 table and the proposed plan (P10 for the zmanim group inside it) are in
 `docs/architecture/pref-table-mapping.md` (draft); the owner's decisions on it are in refactor-log ("Decisions",
-29.11.2026; the place model recorded, timing not decided); F29 and P16 recorded. Next: the format of the decisions
-page, with the zmanim group as a sample.
+29.11.2026; the place model recorded, timing not decided); F29 and P16 recorded. The decisions page (one row per
+preference and model) is in `docs/architecture/pref-decisions.md` (draft); the owner's decisions of 30.11.2026
+(`bt`, feedback, the preview mechanism) and F30–F33 are in refactor-log. Next: the owner's review of the page, row
+by row, on the desired behavior.
 
 **Stage 2a (closed)** — split `userPreferences` into per-layer structs. 2a.1 and 2a.2 are done
 in all three models (verification rules in `refactor-log.md`); `count_deps.py` counts access

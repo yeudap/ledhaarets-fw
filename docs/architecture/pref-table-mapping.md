@@ -84,7 +84,7 @@ M(סוג) = הודעה. "בלבד" = כתיבה בלי שום החלה. הסדר
 | `timeFormat` | `SetTimeFormat` | **W בכל לחיצה** ב-`upAction` / `downAction` (תצוגה מקדימה, שמירה ל-NVS בכל לחיצה); `menuAction` / `okAction` השמה עצמית (F18); בלי הודעה | שלושת הדגמים (P16) |
 | `leil` | `MinhagLeilState::okAction` | החלפה, W בלבד | שלושת הדגמים |
 | `safa` | אין | — | אין קורא בשום דגם |
-| `layout.upLine`, `layout.middleLine` | `SetTohenUpLine` / `SetTohenMiddleLine` (W בכל לחיצה, `menuAction` מחזיר את הערך המקורי); `SetTohenBottomLineYomLezad` (החלפת `middleLine`) | W בלבד; נקרא בציור | JC4020 בלבד (P16). ב-JC6416 / JC6432 אין עורך ואין קורא |
+| `layout.upLine`, `layout.middleLine` | `SetTohenUpLine` / `SetTohenMiddleLine` (W בכל לחיצה, `menuAction` מחזיר את הערך המקורי); `SetTohenBottomLineYomLezad` (החלפת `middleLine`) | W בלבד; נקרא בציור. **תיקון (דף ההחלטות, F33):** `upLine` לא נקרא מחוץ לעורך, ו-`SetTohenUpLine::okAction` קורא ל-`configStates` | JC4020 בלבד (P16). ב-JC6416 / JC6432 אין עורך ואין קורא |
 | `layout.screen` | `MainState::upAction` / `downAction` (כפתורי המסך הראשי) | W, `initInfoSetFuncList()`, `setScreen` (F29) | JC6432 בלבד |
 
 ### 1.6 מה מוצג ומתי (`logicPrefs`)
