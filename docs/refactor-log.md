@@ -171,6 +171,75 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     - F25, JC6416 / JC4020 / JC6432: a 27-letter name shows as its first 19 letters, the app shows the
       full name, a short name shows complete; the same after power off and on.
     - F24, JC4020: after choosing PSZ "on time", PSZ = 1 and HAZ stays 0 (registers screen).
+- **Production port v7.11** (Sync 8; commits `585c753` JC6416, `3a599e5` JC4020, `bb8b706` JC6432, tool
+  `d12df66`) — patch `v7.10..v7.11` in all three models, on top of 2a.1–2b.2. Production commits
+  (`v7.11^{commit}` = `main` = `origin/main`): JC6416 `bb6ecee6ac3ab0370ef6b680f9c0a95f83e45957`, JC4020
+  `85f7e4572ff671bbd50ef37afc771337865ff933`, JC6432 `b8dde209ac9b46b69b94bf3c89b36d5a92fff24d` (the tag
+  after the amend for F34). Details in `docs/baseline.md`, Sync 8.
+  - **Synced:** the place model ("Decisions", "The place model"; done in production 7.11) and F29 (JC6432).
+    `PROJECT_VER` 7.10 → 7.11.
+  - **F34 (found in the review of the 7.11 plan, fixed before the release):** the first 7.11 tag called
+    `initPlace(); migratePlaceFields();` in `setup`, so on the first boot after the upgrade `place` was built
+    from the fields before the conversion wrote them, and the times of a city clock were those of the old
+    fields until the next `initPlace`. The owner fixed the order inside 7.11 before the push (amend, the tag
+    moved): `migratePlaceFields(); initPlace();`. No field clock got the wrong order; no hotfix port. The
+    source check of `prefs_write_test.py` requires this order.
+  - **Ported as is:** `PROJECT_VER`; `Place.h` (`writeCityToFields`, `migratePlaceFields`); the `initPlace`
+    block (`place = &places[0]`, the city's tables copied when `ofek` ≠ 0); `writeCityToFields` and
+    `migratePlaceFields` with the layer objects (`forceWrite` stays in the registry); the `setup` call; F29
+    (`MainScreen.cpp` equals v7.11 except the `PresentationPrefs` include and `dateFormat`).
+  - **Adapted to 2b.2 (declared exceptions in the differential check):**
+    - The changes of `SetOfekState::printUpdateSucc` and `SetCustomState::printUpdateSucc` go into
+      `ofekDerive` (`src/DB/Place.cpp`): a city calls `writeCityToFields` (setValue only, "a derived write
+      is `setValue` only"); `hul = nz_hul` in both branches. The F28 order is already in
+      `Logic::applyPrefs` (`initPlace` after the derivation).
+    - `SetLonCustomState::menuAction` / `SetLatCustomState::menuAction`: `UserPreferences::write(textPlace,
+      default)` before `writeAndApply(ofek, 0)`.
+    - Not changed, as in production: the height and time zone editors (no `hul`), `CoreService` (a BLE
+      write of a place field stays without apply).
+    - Not reproduced (cosmetic): the tab-only line after `place = &places[0]` (the editor tool cannot write
+      a whitespace-only line) and the missing final newline of production's `OfekState.cpp` (it ends with
+      `SetCustomState::printUpdateSucc`, which the repo no longer has).
+  - **Verification** (`SOURCE_DATE_EPOCH=1763337600` in every build; four builds per model at the same
+    path: production v7.10 and v7.11 from `git archive <hash>`, the repo before and after):
+
+    | Model | `firmware.bin` repo | production v7.10 → v7.11 | RAM repo (production) | Flash (pio) | Warnings |
+    |---|---|---|---|---|---|
+    | JC6416 | 2,059,280 → 2,060,624 (+1,344) | +1,040 | 59,148 (0; 0) | 2,052,701 → 2,054,045 | 0 |
+    | JC4020 | 2,053,904 → 2,055,264 (+1,360) | +1,088 | 59,180 (0; 0) | 2,047,333 → 2,048,681 | 0 |
+    | JC6432 | 2,070,688 → 2,070,848 (+160) | −64 | 59,908 → 59,916 (+8; +8) | 2,064,109 → 2,064,273 | 0 |
+
+    - Objects: the same objects differ in production and in the repo (`Place.cpp.o`, `OfekState.cpp.o`,
+      `main.cpp.o`, the `SWversion` string; JC6432 `MainScreen.cpp.o`). Repo sections: `initPlace`,
+      `ofekDerive`, `writeCityToFields`, `migratePlaceFields`, `SetLat/SetLonCustomState::menuAction`,
+      `setup`, and two template instances (`UserPref<double>::setValue`, `UserPreferences::write<String>`).
+      Against v7.11: `MainScreen::Big`, `setArea`, `MatrixPanel_I2S_DMA::transform` and the Big literals
+      identical; `Small` differs only in the `dateFormat` access (4 bytes, as before the sync); `initPlace`
+      literals equal except preference objects; `writeCityToFields` / `migratePlaceFields` differ only in
+      preference addressing. Production also changes `SetGovaCustomState` / `SetTimeZoneCustomState::okAction`
+      without a source change (compiler layout); in the repo they are unchanged.
+    - `nm -S`: `writeCityToFields`, `migratePlaceFields` (JC6432 also `setArea`, `yomBig` 4 bytes) new on
+      both sides; the other changed symbols as in production, `printUpdateSucc` → `ofekDerive`.
+    - `flash_check.py` before → after (reference: the tree's `src/Preferences/`): `manual` only
+      `SetLat/SetLonCustomState::menuAction`, `ofekDerive`, `setup` (JC6416: same size), JC6432
+      `MainScreen::Big` / `Small`; `initPlace` `same-effects`; JC4020 4 × `TwoWire::*` `same-effects` (linker
+      layout). Production vs repo (reference `UserPreferences.h` of production, unchanged in 7.11): `manual`
+      16 for v7.10 / before (since 2b.1–2b.2) and 15 for v7.11 / after, a subset (`initPlace` left
+      `manual`); no new function, no new category. The procedure in `baseline.md` is updated for this.
+    - `prefs_write_test.py` 72 / 72 in all three (source bodies, 94 cities within the ranges, city write,
+      five migration cases). `prefs_contract.py check` OK, also with the `.cpp` files in reverse order.
+      `count_prefs.py` +13 per model (872 → 885, 914 → 927, 935 → 948): `forceWrite` +2, `ofek` +3,
+      `textPlace` +5, `nz_lat`, `nz_long`, `nz_height`, `timezone` +1 each, `hul` −1. `count_deps.py
+      --compare`: weights only (`DB/Place → DataPrefs` 22 → 29, `States/OfekState → DataPrefs` 30 → 34,
+      `DB/Place → UserPreferences` 10 → 12, `States/OfekState → UserPreferences` 28 → 30, `main → DB/Place`
+      2 → 3; JC6432 `Screens/MainScreen → Area` 84 → 6); consumer sums 861 / 897 / 924 → 876 / 912 / 939.
+      `dependencies.md` regenerated (`write`; by hand the §1 and §4 totals 7,488 → 7,504, the §3 graph
+      `States → Prefs` 383, `DB → Prefs` 264, `main → DB` 7); `check` OK (417 edges, 7,504 references).
+    - UUIDs, NVS namespaces and keys, advertisement prefix unchanged. `git ls-files --eol`: edited files
+      `w/crlf` (tools `w/lf`, as before).
+  - **Closed:** F29 (removed from Findings), P15 (done), "The place model" (done in 7.11). F28, fixed in the
+    repo in 2b.2, is now fixed in production as well.
+  - **Clock test:** pending (owner).
 
 ### Stage 2a — per-layer preference structs
 
@@ -2009,8 +2078,8 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   - The feedback follows only the row's `feedback` field, with no detection of the origin (menu or BLE)
     (30.11.2026). The app's behavior (apply at once or a save button, rate limiting on sliders) is decided
     in the app stage (AF3).
-- **The place model** (redesign; owner's decision on the design, 29.11.2026; **when to do it is not
-  decided**):
+- **The place model** (redesign; owner's decision on the design, 29.11.2026; **done in production 7.11**,
+  synced in Sync 8; what 7.11 implements is in the last items of this list):
   - The fields in NVS are the source of truth. `place` is always built from the fields.
   - The city list is a list of preset values:
     - Choosing a city (from the menu, from the app, or on the map when the place is identified as a city
@@ -2034,11 +2103,22 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     menu's city list, entry 0 is shown with the stored name.
   - Field clocks need a one-time conversion: if `ofek` ≠ 0, the city's data are written into the
     fields. This is a contract change, and a topic of its own.
-  - When: not decided. It is linked to the priorities, to the change of `nz_hul` to a region (0 Israel,
-    1 USA, 2 Europe, and a region without daylight saving; AF2), and to moving the visible table to the
-    zmanim category.
-  - To check when it is implemented (decisions page, §9): `DayInfo::getZriha` uses `ofek` > 4 when
-    `zriha` = 4 (`zrihaN + 2.5`), and the meaning of `ofek` changes in this model.
+  - When: done in production 7.11 (Sync 8). Still open and separate: the change of `nz_hul` to a region
+    (0 Israel, 1 USA, 2 Europe, and a region without daylight saving; AF2) and moving the visible table to
+    the zmanim category.
+  - What 7.11 implements (owner's decisions on the 7.11 plan):
+    - `migratePlaceFields` in `setup`, before `initPlace` (F34): when `forceWrite` < 1 and `ofek` ≠ 0, the
+      city's data are written into the fields (`writeCityToFields`), then `forceWrite` = 1. `forceWrite` is
+      the data version (name kept, default 0); a reset of the preferences runs the conversion again; safe
+      to run again, since `forceWrite` is written last.
+    - `hul = nz_hul` only on a change of place: a city, and entry 0 (in the repo, both branches of
+      `ofekDerive`). Not in the height and time zone editors (cancelled after the first plan).
+    - A BLE write of a place field stays without apply, as before.
+    - The menu lat / long editors write `textPlace` = default ("custom"); the app's manual edit still sends
+      `ofek` = 0 in 7.11. The app task "a manual edit does not send `ofek` = 0" (AF3) waits for the firmware
+      with the uniform table.
+    - `getZriha` (`DayInfo::getZriha`, `getZriha(i)` in `MinhagState.cpp`, decisions page §9): no change.
+      `ofek` still selects the tables, and `ofek` > 4 still means a city with only `luchotChai`.
 
 ## Planned for next production release
 
@@ -2238,7 +2318,8 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   write. Not done in part 1: a BLE write of `nz_hul` alone would also change `hul`.
 - **Impact:** app change; BLE behavior of `nz_hul`.
 - **Status:** closed by "The place model" ("Decisions"): `hul` follows `nz_hul` on every change of place,
-  and the app stops writing `hul` in the place group (AF3). Implemented with the place model.
+  and the app stops writing `hul` in the place group (AF3). Done in production 7.11, synced in Sync 8
+  (`ofekDerive`: `hul = nz_hul` in both branches; not in the height and time zone editors).
 
 ### P16 — Editors that write the preference while scrolling (uniform-table mapping)
 
@@ -2284,7 +2365,9 @@ Only findings that describe the current state are kept (open, accepted, intentio
 documentation only). Fixed findings were removed; their text is in git at `707d5d2`. F24 and F25,
 fixed in production `v7.10` and synced in Sync 7, were removed then; their text is in git at `33379aa`
 (the open part of F25 is now P1, F27 and P9). F28, fixed in 2b.2, was removed then; its text is in git at
-`edaea7b`. Numbers are not reused.
+`edaea7b` (fixed in production 7.11 as well). F29, fixed in production `v7.11` and synced in Sync 8, was
+removed then; its text is in git at `bb8b706`. F34 was found and fixed before the 7.11 release; it is
+recorded only in the Sync 8 entry ("Steps", "Production ports"). Numbers are not reused.
 
 ### F3 — JC4020: TEXT write and display over BLE are disabled
 
@@ -2386,7 +2469,9 @@ fixed in production `v7.10` and synced in Sync 7, were removed then; their text 
   Israel or USA) and
   `zmanTalit` in `myZmanim::setDefault` (F15).
 - **Status:** intentional. `nz_hul` is the Israel/abroad flag of the *active* place, and selecting
-  a city sets it, even at the expense of the custom place's value. Closed.
+  a city sets it, even at the expense of the custom place's value. Closed. Since the place model (7.11,
+  Sync 8) this is the general rule: a city writes all the place fields (`writeCityToFields`, called from
+  `ofekDerive`), and entry 0 keeps them.
 - **Models:** same in all three.
 
 ### F11 — A rollback below 7.05 with a new `shita` or zeet value stored
@@ -2427,6 +2512,9 @@ fixed in production `v7.10` and synced in Sync 7, were removed then; their text 
   `initPlace()`; `nz_hul`, `hul` from the city;
   `configStates()`; `updateDayValues`. So `initPlace()` builds `places[0]` with the *previous*
   `nz_hul`. No effect when `ofek` ≠ 0, because `place` points to `places[ofek]`, not `places[0]`.
+- **Since 2b.2 / Sync 8 (place model):** the order above no longer exists. `ofekDerive` writes the city's
+  fields (`writeCityToFields`, including `nz_hul`) and `hul` before `Logic::applyPrefs` calls `initPlace`,
+  and `place` is always `places[0]`. The `zmanTalit` part is unchanged.
 - **Status:** won't fix (owner's decision: keep as is). Closed.
 - **Models:** same in all three.
 
@@ -2524,27 +2612,6 @@ scope).
   the index for `font_list` at least, independent of the range check in Preferences.
 - **Models:** all three, with the color lists above; `MinhagState.cpp` is the same in all three.
 
-### F29 — JC6432: `setScreen` allocates the screen areas again without freeing them (uniform-table mapping)
-
-- **Where:** `MainScreen::setScreen` (`JC6432/src/Screens/MainScreen.cpp`) calls `display->clearScreen()` and
-  then `Big()` or `Small()`, which assign `new Area(...)` to every area pointer: 30 in `Big`, 52 in `Small`.
-  There is no `delete` anywhere in the file, so the previous areas are lost.
-- **Called from:** `Logic::configStates` (last line), `SetFontState::showStateScreen` (every move in the font
-  editor), `SetDateFormat::okAction`, `MainState::upAction` / `downAction` (the main screen toggle).
-  `configStates` runs from every C editor (colors, the 12 methods, `nerot`, intervals, `netzClk`), from every
-  BLE write of `ofek` / `shita` (2b.2 and before), and from the height and time zone editors.
-- **Effect (from reading, not measured):** a leak of about 0.7–1.5 KB per call (an `Area` is 12 bytes, plus the
-  heap overhead per allocation), and a cleared screen for a moment on every `configStates`. Over a long uptime
-  with many changes the free heap shrinks. P10 for the zmanim group with C would call it 13 times per save.
-- **Not affected:** JC6416, JC4020 (`configStates` has no `setScreen`).
-- **Status:** open; in production `v7.10` as well (the code is synced). Measuring `ESP.getFreeHeap()` before
-  and after a few color changes on a JC6432 would confirm it. Fix options for the owner: build the areas once and
-  only move them on a layout change, or free the old ones in `setScreen`; and take `setScreen` out of
-  `configStates` (it is needed only after a change of `screen`, `pref-table-mapping.md` §2, C9).
-  Handled separately, as a point fix on production, not inside 2b (owner, 29.11.2026); ported here
-  afterwards.
-- **Models:** JC6432.
-
 ### F30 — Changing `netzClk` does not recompute the countdown start (decisions page)
 
 - **Where:** `startTimeToNetz` (sunrise minus `netzClk` minutes) is computed only in `MainState::setNewDay`.
@@ -2631,13 +2698,20 @@ Found while testing the firmware; the app is outside this repo. No firmware chan
 - **What (tasks for the app, decided by the owner):**
   - Read back the derived preferences after choosing a city.
   - Show an error when the clock rejects a write ("Decisions", "Preference feedback").
-  - With the place model ("Decisions", "The place model"; timing not decided):
-    - a manual edit does not send `ofek` = 0;
+  - With the place model ("Decisions", "The place model"; done in production 7.11):
+    - the version check: `const String MIN_SW_VERSION_PLACE_MODEL = '7.11';` in
+      `lib/config/core_protocol.dart`, and in `ManufacturerData`
+      `bool get supportsPlaceModel => isSwVersionAtLeast(MIN_SW_VERSION_PLACE_MODEL);`. The tasks below
+      apply only when `supportsPlaceModel`; older firmware keeps the current behavior (`ble.md` §9);
     - when the map identifies a city, only `ofek` is sent;
     - the place group stops writing `hul`;
-    - `timeZoneId` is mapped to the region (`nz_hul`).
+    - after a write of `ofek` ≠ 0, read back `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nz_hul`, `homa`,
+      `nerot`, `hul`, `textPlace`;
+    - a manual edit does not send `ofek` = 0: **postponed** to the firmware with the uniform table (7.11
+      still expects `ofek` = 0 from the app's manual edit, owner's decision);
+    - `timeZoneId` is mapped to the region (`nz_hul`); with the region change, not in 7.11.
   - Do not show `bt` (an interface rule, "Decisions", 30.11.2026).
   - To decide in the app stage: apply at once or a save button, and rate limiting on sliders ("Preference
     feedback", 30.11.2026).
 - **Related:** AF1b (the tabs reload when the provider's preferences change), already recorded.
-- **Firmware:** the error screen and the place model, as decided; nothing in this step.
+- **Firmware:** the error screen, as decided; the place model is in production 7.11 (Sync 8).

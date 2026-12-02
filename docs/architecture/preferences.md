@@ -72,17 +72,17 @@
 
 | אינדקס | מפתח | טיפוס | ברירת מחדל | צרכנים | עורכים / כותבים | שכבה מוצעת | נימוק |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | `forceWrite` | U8 | `0` | — | — | **רישום מרכזי** | נועד לאיפוס מרחוק לברירות מחדל. לא בשימוש (9.1) |
-| 2 | `textPlace` | STR | `whaht otwun` | Place 1 | — | **נתונים · מקום** | שם המיקום המותאם, נטען ל-`places[0]` (9.8) |
+| 1 | `forceWrite` | U8 | `0` | — | — | **רישום מרכזי** | מ-7.11 (Sync 8): גרסת הנתונים של מודל המקום (0 = לא הומר, 1 = הומר). נקרא ונכתב ב-`migratePlaceFields` (9.1) |
+| 2 | `textPlace` | STR | `whaht otwun` | Place 1 | — | **נתונים · מקום** | שם המקום, נטען ל-`places[0]`. מ-7.11 עיר כותבת את שמה (`writeCityToFields`), ועורכי הקואורדינטות בתפריט כותבים את ברירת המחדל (9.8) |
 | 3 | — | — | — | — | — | **חור** | אינדקס לא בשימוש. המפתח `dayIndex` עשוי להישאר ב-`clk` בשעונים כרשומת NVS יתומה, ואף אחד לא קורא אותו (9.2) |
 | 4 | `shita` | U8 | `0` | DB 3, DayInfo 5, MinhagState 11 | EdotState r0/w1, Logic r1 (temp), ShitaState r2/w1 | **נתונים · שיטה** | שיטת החישוב (0-9). ראשית: בחירה דורסת 12 שיטות ו-`nerot`. מ-BLE נטמעת מיד, דרך הגזירה הרשומה `shitaDerive` ו-`Logic::applyPrefs` (מ-2b.2; עד אז `ShitaState::setShita`) |
 | 5 | `eda` | U8 | `1` | DayInfo 18, MainStateInfoSets 4, MainStateTimeSets 2, Omer 6 | EdotState r6/w6 | **נתונים · מנהגים** | מנהג העדה |
-| 6 | `ofek` | U8 | `1` | DayInfo 1, MinhagState 1, Place 2 | Logic r1 (temp), OfekState r5/w2, Place w1 | **נתונים · מקום** | אינדקס העיר ברשימה; 0 = מקום מותאם. ראשית (9.10). מ-BLE נטמעת מיד, גם 0 וגם ≠0 |
-| 7 | `nz_lat` | BLOB | `32.07` | Place 2 | OfekState r1/w1 | **נתונים · מקום** | מיקום מותאם |
-| 8 | `nz_long` | BLOB | `34.78` | Place 2 | OfekState r1/w1 | **נתונים · מקום** | מיקום מותאם |
-| 9 | `nz_height` | I16 | `20` | Place 1 | Logic r1 (temp), OfekState r5/w1 | **נתונים · מקום** | מיקום מותאם |
+| 6 | `ofek` | U8 | `1` | DayInfo 1, MinhagState 1, Place 2 | Logic r1 (temp), OfekState r5/w2, Place w1 | **נתונים · מקום** | אינדקס העיר ברשימה; 0 = מקום מותאם. ראשית (9.10). מ-BLE נטמעת מיד, גם 0 וגם ≠0. מ-7.11: עיר כותבת את שדות המקום, ו-`ofek` בוחר רק את הטבלאות הנראות |
+| 7 | `nz_lat` | BLOB | `32.07` | Place 2 | OfekState r1/w1 | **נתונים · מקום** | שדה מקום. עד 7.10: של המיקום המותאם; מ-7.11: של המקום הפעיל, ועיר כותבת אותו (מקור האמת) |
+| 8 | `nz_long` | BLOB | `34.78` | Place 2 | OfekState r1/w1 | **נתונים · מקום** | שדה מקום. עד 7.10: של המיקום המותאם; מ-7.11: של המקום הפעיל, ועיר כותבת אותו (מקור האמת) |
+| 9 | `nz_height` | I16 | `20` | Place 1 | Logic r1 (temp), OfekState r5/w1 | **נתונים · מקום** | שדה מקום. עד 7.10: של המיקום המותאם; מ-7.11: של המקום הפעיל, ועיר כותבת אותו (מקור האמת) |
 | 10 | `nz_hul` | U8 | `0` | DayInfo 2, Place 1, Shita 1 | OfekState r2/w4 | **נתונים · מקום** | ישראל/חו"ל של המקום הפעיל (9.11). קובע את כללי שעון הקיץ, וב-`myZmanim::setDefault` את `zmanTalit`. בחירת עיר כותבת אותו (F10) |
-| 11 | `timezone` | I8 | `2` | Place 1 | Logic r1 (temp), OfekState r5/w1 | **נתונים · מקום** | אזור זמן (UTC) של המיקום המותאם |
+| 11 | `timezone` | I8 | `2` | Place 1 | Logic r1 (temp), OfekState r5/w1 | **נתונים · מקום** | אזור זמן (UTC). עד 7.10: של המיקום המותאם; מ-7.11: של המקום הפעיל, ועיר כותבת אותו |
 | 12 | `brightness` | U8 | `200` | main 2 | BrightnessState r1/w1, Logic r1 (temp) | **תצוגה** | בהירות הפאנל |
 | 13 | `safa` | U8 | `1` | — | — | **הצגה** | שפה. לא בשימוש ב-JC, בשימוש בדגמי BA ואחרים (9.3) |
 | 14 | `colorUp` | U8 | `1` | Logic 1 | ColorState r1/w1, Logic r1 (temp) | **תצוגה** | צבע |
@@ -202,8 +202,10 @@
   - `Shita::setDefault` כותב 12 העדפות שיטה ואת `nerot` (המימושים בכל מחלקות השיטה, `orHachaim::setDefault` … `pozen::setDefault`, [Shita.cpp](../../JC6416/src/DB/Shita.cpp)). נקרא מהגזירה הרשומה של `shita` (`shitaDerive`, [Shita.cpp](../../JC6416/src/DB/Shita.cpp), מ-2b.2; עד אז `ShitaState::setShita`), מהתפריט ומ-BLE.
   - `myZmanim::setDefault` קורא גם את `nz_hul` כדי לבחור את `zmanTalit` ([Shita.cpp](../../JC6416/src/DB/Shita.cpp)). זו הקריאה היחידה של העדפת מקום בתוך `Shita`. בחירת עיר לא מריצה את `setDefault` מחדש (F15, סגור).
   - `initPlace` כותב את `ofek` כשהערך מחוץ לטווח ([Place.cpp](../../JC6416/src/DB/Place.cpp)).
+  - `writeCityToFields` (מ-7.11, Sync 8, [Place.cpp](../../JC6416/src/DB/Place.cpp)) כותב את שמונת שדות המקום מנתוני עיר: `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nz_hul`, `homa`, `nerot`, `textPlace`. נקרא מ-`ofekDerive` ומ-`migratePlaceFields`.
+  - `migratePlaceFields` (מ-7.11, [Place.cpp](../../JC6416/src/DB/Place.cpp)), ב-`setup` לפני `initPlace`: אם `forceWrite` < 1, עיר (`ofek` ≠ 0) נכתבת לשדות, ואז `forceWrite` = 1 (נכתב אחרון). `ofek` מחוץ לטווח מתוקן קודם לברירת המחדל.
 - **כתיבה של שתי העדפות בפעולה אחת:**
-  - הגזירה הרשומה של `ofek` (`ofekDerive`, [Place.cpp](../../JC6416/src/DB/Place.cpp), מ-2b.2; עד אז `SetOfekState::printUpdateSucc`) כותבת גם את `nerot`, `homa`, `nz_hul` ו-`hul` מנתוני העיר שנבחרה, כש-`ofek` ≠ 0. רצה מהתפריט (`SetOfekState::okAction`) ומ-BLE, גם כשהערך לא השתנה.
+  - הגזירה הרשומה של `ofek` (`ofekDerive`, [Place.cpp](../../JC6416/src/DB/Place.cpp), מ-2b.2; עד אז `SetOfekState::printUpdateSucc`). מ-7.11 (Sync 8): עיר (`ofek` ≠ 0) קוראת ל-`writeCityToFields` (שמונת שדות המקום). בשני הענפים `hul` = `nz_hul`. עד 7.10: רק `nerot`, `homa`, `nz_hul` ו-`hul` מנתוני העיר. רצה מהתפריט (`SetOfekState::okAction`) ומ-BLE, גם כשהערך לא השתנה.
   - `EdotChabad` כותב גם את `shita`=4 (`EdotChabad::okAction`, [EdotState.cpp](../../JC6416/src/States/EdotState.cpp)).
 
 ## 6. תגובה לשינוי העדפה
@@ -218,8 +220,9 @@
 | BLE `TEXT_OP_WRITE/DELETE/SWAP` ([TextCommandHandler.cpp](../../JC6416/src/BLE/TextCommandHandler.cpp)) | `textPrefs[i] = …` | WRITE: מעדכן את `bl.mainState.numOfValidTexts`, `stateIndexNameSet` ו-`flagNameSetChanged`, כך שהטקסט מוצג מיד. DELETE: מעדכן את `numOfValidTexts`. SWAP: אין תגובה |
 | BLE `SYS_OP_SET_NAME` | `sys/dev_name` | `applyDeviceName`: שם ה-GAP וה-scan response מתעדכנים מיד |
 | `Shita::setDefault` (דרך `shitaDerive`) | 12 שיטות ו-`nerot` | `Logic::applyPrefs`: `configStates`, `updateDayValues` והודעת הצלחה |
-| `ofekDerive` (`ofek` ≠ 0) | `nerot`, `homa`, `nz_hul`, `hul` מנתוני העיר | `Logic::applyPrefs`: `initPlace`, `configStates`, `updateDayValues`, הודעה. פירוט בסעיף 6.3 |
+| `ofekDerive` | `ofek` ≠ 0: שמונת שדות המקום מנתוני העיר (`writeCityToFields`, מ-7.11). בשני הענפים: `hul` = `nz_hul` | `Logic::applyPrefs`: `initPlace`, `configStates`, `updateDayValues`, הודעה. פירוט בסעיף 6.3 |
 | `initPlace` | `ofek` (fallback) | — |
+| `migratePlaceFields` (`setup`, מ-7.11) | עיר: שמונת שדות המקום; תמיד: `forceWrite` = 1, אחרון | `initPlace` שאחריו ב-`setup` |
 | `SetResetPrefState` / `SetResetTextState` (`okAction`, [ConfigState.cpp](../../JC6416/src/States/ConfigState.cpp)) | `resetSimplePrefs` / `resetTextPrefs` | `ESP.restart()` |
 | `SetResetPassState` (`okAction`, [ConfigState.cpp](../../JC6416/src/States/ConfigState.cpp)) | `authManager.factoryReset` | `ESP.restart()` |
 | `SetResetAllState` (`okAction`, [ConfigState.cpp](../../JC6416/src/States/ConfigState.cpp)) | `authManager.factoryReset`, `resetTextPrefs`, `resetSimplePrefs`: כל `sec` וכל `clk`. `sys/dev_name` לא מתאפס | `ESP.restart()` |
@@ -229,7 +232,7 @@
 | מנגנון | מה נשמר | העדפות | מה מרענן |
 | --- | --- | --- | --- |
 | `Logic::configStates` ([Logic.cpp](../../JC6416/src/Logic.cpp)) | `mainScreen.color*`, `mainScreen.clockFont`, `mainState.intervalTimeSet/InfoSet/NameSet`, `mainState.showTimeToNetz`, `numOfValidTexts`, וערכי temp של העורכים | 7 צבעים, `clockFont`, `intervalTime`, `intervalInfo`, `intervalIluy`, `netzClk` | `Logic::init` באתחול; `okAction` של `ColorState`, `MinhagState`, `SetTochen*`, `SetInputText`; `Logic::applyPrefs` (מחלקת config: `ofek`, `shita`, עורכי הגובה ואזור הזמן; מ-2b.2) |
-| `initPlace` ([Place.cpp](../../JC6416/src/DB/Place.cpp)) | `places[0]` (המיקום המותאם), המצביע `place`, והגלובליים `lonPre/Int/Frac` ו-`latPre/Int/Frac` | `textPlace`, `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nerot`, `homa`, `nz_hul`, `ofek` | `setup` (`main.cpp`); `Logic::applyPrefs` (מחלקת place: `ofek`, עורכי הגובה ואזור הזמן; מ-2b.2) |
+| `initPlace` ([Place.cpp](../../JC6416/src/DB/Place.cpp)) | `places[0]` (מ-7.11 תמיד המקום הפעיל, מהשדות, עם הטבלאות הנראות של `places[ofek]` כש-`ofek` ≠ 0; עד 7.10 רק המיקום המותאם), המצביע `place` (מ-7.11 תמיד `&places[0]`), והגלובליים `lonPre/Int/Frac` ו-`latPre/Int/Frac` | `textPlace`, `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nerot`, `homa`, `nz_hul`, `ofek` | `setup` (`main.cpp`, אחרי `migratePlaceFields`); `Logic::applyPrefs` (מחלקת place: `ofek`, עורכי הגובה ואזור הזמן; מ-2b.2) |
 | חישוב יום: `MainState::setNewDay` → `DayInfo::initDay` ×5 ([MainState.cpp](../../JC6416/src/States/MainState.cpp), [DayInfo.cpp](../../JC6416/src/DB/DayInfo.cpp)) | זמני היום (כל הווריאנטים), ערכי `DB`, שעון קיץ (`place->kaiz`), הפטרה, `startTimeToNetz` | `shita`, 12 שיטות, `nerot` (דרך `Shita::calc`), `shanim`, `shaonKaiz`, `nz_hul`, `eda` (הפטרה), `hul`, `netzClk` | חילוף יום (`isNewDay`), או `bl.mainState.updateDayValues = true`, שנבדק ב-`MainState::stateLoop` ([MainState.cpp](../../JC6416/src/States/MainState.cpp)) |
 | אתחול בלבד | בהירות הפאנל; הפעלת BLE | `brightness`, `bt` (`setup`, [main.cpp](../../JC6416/src/main.cpp)) | אתחול. בתפריט: `SetBrightnessState` קובע את `display` ישירות, ו-`SetBTState::okAction` קורא ל-`bleApplyState` |
 | קריאה בזמן שימוש | — | `clockFormat`, `timeFormat`, `dateFormat`, `leil`, כל בחירות "מה מוצג" ו"מה ומתי" (`dafHayomi` … `IORT`), `eda`, `homa` ו-`hul` ב-`MainStateInfoSets`, `zriha`/`shkiaa` (הבחירה בין הווריאנטים, ב-`DayInfo::getZriha/getShkiaa`) | — |
@@ -243,8 +246,8 @@
 | `MinhagShanimSetState` (`shanim`) | `dayInfo.setShanimLahurban()` ו-`updateDayValues = true` (`MinhagShanimSetState::okAction`, [MinhagState.cpp](../../JC6416/src/States/MinhagState.cpp)) |
 | `ShitaState` | `okAction` (מ-2b.2): `UserPreferences::writeAndApply(shita, …, PO_MENU)` ([ShitaState.cpp](../../JC6416/src/States/ShitaState.cpp)): `setValue`, `shitaDerive` (`setDefault`), ואז `Logic::applyPrefs`: `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה מיד. אותו מסלול כמו BLE |
 | `EdotState` (`eda`, `hul`) | `updateDayValues = true` רק ב-`EdotBneiHul::okAction` ([EdotState.cpp](../../JC6416/src/States/EdotState.cpp)). בשאר: כתיבה בלבד |
-| `SetOfekState` (עיר מהרשימה) | `okAction` (מ-2b.2): `writeAndApply(ofek, …, PO_MENU)` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)): `setValue`, `ofekDerive` (`nerot`, `homa`, `nz_hul`, `hul` מהעיר), ואז `Logic::applyPrefs`: `initPlace()`, `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה. אחר כך עובר למסך הראשי. בחירת הרשומה 0 ברשימה (המיקום המותאם) מטופלת כמו `ofek` = 0: בלי גזירה, הודעת "מקום מותאם" |
-| `SetLonCustomState` / `SetLatCustomState` (מיקום מותאם) | `menuAction` אחרי עריכת קואורדינטה (מ-2b.2): `write(nz_long / nz_lat)`, ואז `writeAndApply(ofek, 0, PO_MENU)`: `initPlace()` (אחרי `ofek` = 0, F28 תוקן), `bl.configStates()`, `updateDayValues = true`, `globalchangedOfek = false`, הודעת הצלחה |
+| `SetOfekState` (עיר מהרשימה) | `okAction` (מ-2b.2): `writeAndApply(ofek, …, PO_MENU)` ([OfekState.cpp](../../JC6416/src/States/OfekState.cpp)): `setValue`, `ofekDerive` (מ-7.11: שמונת שדות המקום מהעיר, ו-`hul` = `nz_hul`), ואז `Logic::applyPrefs`: `initPlace()`, `bl.configStates()`, `updateDayValues = true`, הודעת הצלחה. אחר כך עובר למסך הראשי. בחירת הרשומה 0 ברשימה (מוצגת בשם השמור, `textPlace`) מטופלת כמו `ofek` = 0: השדות נשמרים, `hul` = `nz_hul`, הודעת "מקום מותאם" |
+| `SetLonCustomState` / `SetLatCustomState` (מיקום מותאם) | `menuAction` אחרי עריכת קואורדינטה (מ-2b.2): `write(nz_long / nz_lat)`, מ-7.11 גם `write(textPlace, ברירת המחדל)` ("מותאם אישית"), ואז `writeAndApply(ofek, 0, PO_MENU)`: `initPlace()` (אחרי `ofek` = 0, F28 תוקן), `bl.configStates()`, `updateDayValues = true`, `globalchangedOfek = false`, הודעת הצלחה |
 | `SetGovaCustomState` / `SetTimeZoneCustomState` | `okAction` כשהערך השתנה: `write`, ואז `Logic::applyPrefs(place, config, day)` ישירות, בלי הודעה (זמני, P10) |
 | `SetHomaCustomState` / `SetHulCustomState` | `write` בלבד (P11) |
 | `SetShaonKaiz` | `setShaonKaitz()` או `setShaonHoref()` (מזיז את ה-RTC), ו-`updateDayValues = true` (`SetShaonKaiz::okAction`, [SetClockState.cpp](../../JC6416/src/States/SetClockState.cpp)) |
@@ -267,8 +270,8 @@
 
   | מפתח | ערך | גזירה | מחלקות ההטמעה (`Logic::applyPrefs`, בסדר הזה) | הודעה |
   | --- | --- | --- | --- | --- |
-  | `ofek` | 0 | אין | `initPlace()`, `bl.configStates()`, `updateDayValues = true`; `globalchangedOfek = false` | "מקום מותאם" |
-  | `ofek` | ≠ 0 | `ofekDerive` ([Place.cpp](../../JC6416/src/DB/Place.cpp)): `nerot`, `homa`, `nz_hul`, `hul` מהעיר | `initPlace()`, `bl.configStates()`, `updateDayValues = true` | "זמנים" |
+  | `ofek` | 0 | `ofekDerive`: `hul` = `nz_hul` (מ-7.11); השדות נשמרים | `initPlace()`, `bl.configStates()`, `updateDayValues = true`; `globalchangedOfek = false` | "מקום מותאם" |
+  | `ofek` | ≠ 0 | `ofekDerive` ([Place.cpp](../../JC6416/src/DB/Place.cpp)): מ-7.11 `writeCityToFields` (שמונת שדות המקום מהעיר) ו-`hul` = `nz_hul`; עד 7.10 `nerot`, `homa`, `nz_hul`, `hul` מהעיר | `initPlace()`, `bl.configStates()`, `updateDayValues = true` | "זמנים" |
   | `shita` | כל ערך בטווח | `shitaDerive` ([Shita.cpp](../../JC6416/src/DB/Shita.cpp)): `shitot[shita]->setDefault()` | `bl.configStates()`, `updateDayValues = true` | "זמנים" |
 
   עד 2b.2: BLE קרא ל-`SetCustomState::printUpdateSucc`, `SetOfekState::printUpdateSucc` ו-`ShitaState::setShita` אחרי שליחת ה-OK, עם ההודעה בתוך ה-callback (לפני ההטמעה בעיר). זמני `initPlace` ו-`configStates` נרשמים ב-serial (`apply: … us`), למדידה.
@@ -312,7 +315,7 @@
 **העדפות ראשיות ותלויות.** האפליקציה כותבת את ההעדפה הראשית אחרונה:
 
 - **מקום מותאם:** `nz_lat`, `nz_long`, `nz_height`, `timezone`, `shaonKaiz`, `nz_hul`, `hul`, `textPlace`, ובסוף `ofek` = 0 בתור "החל מיקום מותאם" (`lib/providers/ble/ble_location_mixin.dart:79-131`).
-- **עיר מהרשימה:** `ofek` ≠ 0. הקושחה כותבת בעצמה `nerot`, `homa`, `nz_hul` ו-`hul` מנתוני העיר. לכן `nz_hul` הוא תמיד של המקום הפעיל (9.11).
+- **עיר מהרשימה:** `ofek` ≠ 0. הקושחה כותבת בעצמה את נתוני העיר: מ-7.11 את שמונת שדות המקום ואת `hul` (= `nz_hul`); עד 7.10 רק `nerot`, `homa`, `nz_hul` ו-`hul`. לכן `nz_hul` הוא תמיד של המקום הפעיל (9.11). שדות שהאפליקציה כתבה לפני כן (למשל מהמפה) נדרסים: הרשימה מנצחת.
 - **שיטה:** רק `shita`.
 
 כלומר, הפעלת ההטמעה על ההעדפה הראשית בלבד מספיקה כדי שכתיבות ברצף לא יציגו מסך הצלחה כמה פעמים.
@@ -381,7 +384,8 @@
 ## 9. תשובות והחלטות
 
 1. **`forceWrite`** → **רישום מרכזי.** נועד לאיפוס מרחוק: אם הערך שונה מ-0, `setup` מאפס את ההעדפות לברירות מחדל ומאפס גם את `forceWrite`. בפועל לא בשימוש. נשאר בטבלה לתאימות (`PREF_OP_READ`/`SYNC`).
-   - `forceWrite` לא נקרא בשום מקום בקוד, בשלושת הדגמים. הוא נשאר רק בגלל חוזה ה-BLE (אינדקס 1).
+   - עד 7.10: `forceWrite` לא נקרא בשום מקום בקוד, בשלושת הדגמים. הוא נשאר רק בגלל חוזה ה-BLE (אינדקס 1).
+   - **מ-7.11 (Sync 8): גרסת הנתונים.** `migratePlaceFields` (ב-`setup`, לפני `initPlace`) ממיר למודל המקום כש-`forceWrite` < 1, ואז כותב 1, אחרון. השם, הסוג, ברירת המחדל (0) והאינדקס לא השתנו. איפוס העדפות מחזיר אותו ל-0, וההמרה רצה שוב (תל אביב, ברירת המחדל של `ofek`). ההמרה בטוחה להרצה חוזרת.
 2. **אינדקס 3** → **חור.** האינדקסים מפורשים, ולכן אינדקס 3 לא בשימוש ושום אינדקס אחר לא תלוי בו. המפתח `dayIndex` עשוי להישאר ב-`clk` בשעונים כרשומת NVS יתומה, ואף אחד לא קורא אותו.
 3. **`safa`** → **הצגה.** לשימוש עתידי כשיתווספו שפות. לא בשימוש ב-JC, אבל בשימוש בדגמי BA ובדגמים אחרים.
 4. **`dateFormat`** → **הצגה.** הערך 8 (טקסט ריק) נוסף לבקשת לקוח שלא רצה תאריך לועזי. אחר כך הפריסה הותאמה להופעת התאריך הלועזי, ונבדקת מול הערך 8. כוונה עתידית: להפריד ל"הצג תאריך לועזי" ולפורמט התאריך. שיפור עתידי, לא לביצוע עכשיו.
@@ -390,10 +394,13 @@
 6. **`leil`** → **הצגה.** אחרי השקיעה אפשר להציג את היום כיום הנוכחי או כ"ליל" של מחר. משפיע רק על התצוגה. שינויים אחרים שקורים אחרי השקיעה הם נושא נפרד.
 7. **`screen`** (JC6432) → **הצגה · פריסה.** שתי חלוקות שונות של האזורים במסך הראשי. התוכן מותאם לחלוקה, ולא להפך.
 8. **`textPlace`** → **נתונים, חלק מרשומת המקום.** לערים ברשימה יש שמות מובנים. מקום מותאם (`ofek` = 0) מקבל כברירת מחדל את השם "מותאם אישית", ואפשר לשנות אותו מהאפליקציה.
+   - מ-7.11 (Sync 8): השם הוא שדה כמו האחרים. בחירת עיר כותבת את שם העיר, עריכת קו רוחב או אורך בתפריט כותבת "מותאם אישית", והאפליקציה כותבת שם מהמפה או שם שהמשתמש ערך. ברשימת הערים בתפריט, הרשומה 0 מוצגת בשם השמור.
 9. **תגובה לכתיבה מ-BLE.** האפליקציה לא שולחת `restart` אחרי כתיבת העדפות; `SYS_OP_RESTART` נשלח רק מכפתור ידני (`home_tab.dart:203`). **דרישה:** כל שינוי נטמע מיד ומציג מסך הצלחה, דרך אותה פונקציה שהתפריט מפעיל. ראה 6.6.
    - **כיוון לתכנון:** BLE לא מכיר את `Logic`. `Preferences` מגדיר לכל העדפה ראשית את הפעולה הלוגית שקורית בשינוי, והפונקציות הקיימות של התפריט מבצעות אותה.
    - **נדחה:** איך `Logic` מקבל את ההודעה, ובאיזה הקשר ריצה ההטמעה מתבצעת.
      - **הוחלט בתכנון 2b** (refactor-log, "2b — plan"): בחלק הראשון החישוב נשאר בהקשר של הכותב (ה-callback של BLE, או `okAction`), ורק מסך ההצלחה של BLE עובר ל-`loop`, אחרי פרק זמן שקט. איחוד ההטמעה לסבב אחד ב-`loop` נדחה (P10).
    - **חריג מכוון:** `bt` נטמע רק באתחול (6.6).
 10. **`ofek`** → **נתונים, רשומת מקום, העדפה ראשית.** `ofek` הוא אינדקס העיר ברשימת הערים השמורה. 0 = מקום שהלקוח מגדיר ידנית או מהאפליקציה. מקום מוגדר על ידי קואורדינטות, גובה, ישראל או לא, אזור זמן UTC, והאם שעון קיץ פעיל, והאם העיר מוקפת חומה (`homa`). בחירת עיר כותבת את `homa` מנתוני העיר, כמו את `nz_hul`. האפליקציה כותבת את השדות ובסוף `ofek` = 0 בתור "החל מיקום מותאם" (6.6). גם בחירת עיר מהאפליקציה (`ofek` ≠ 0) נטמעת מיד, דרך הפונקציה של התפריט (6.4).
+    - **מודל המקום (7.11, Sync 8; refactor-log, "Decisions", "The place model"):** השדות ב-NVS הם מקור האמת, ו-`place` נבנה תמיד מהם (`places[0]`). רשימת הערים היא ערכים מוכנים מראש: בחירת עיר כותבת את שמונת שדות המקום. `ofek` בוחר רק את טבלאות הזריחה והשקיעה הנראות (0 = חישוב אסטרונומי). עריכת שדה אחרי בחירת עיר משפיעה, ו-`ofek` נשאר; רק עריכת קו רוחב או אורך בתפריט מחזירה את `ofek` ל-0 ואת השם ל"מותאם אישית".
 11. **`nz_hul`** → **נתונים, רשומת מקום.** `nz_hul` הוא ישראל/חו"ל של המקום הפעיל, לא רק של המקום המותאם. בחירת עיר קובעת אותו, גם על חשבון הערך של המקום המותאם. זה מכוון (F10, סגור). אחרי חזרה למקום מותאם הערך נשאר של העיר, עד שכותבים אותו מחדש. האפליקציה כותבת אותו בכל החלה של מקום מותאם (6.6).
+    - מ-7.11 (Sync 8): `hul` עוקב אחרי `nz_hul` בכל שינוי מקום (עיר, וגם הרשומה 0), ב-`ofekDerive` (P15 בוצע). לא בעורכי הגובה ואזור הזמן, ולא בכתיבה של `nz_hul` לבד.

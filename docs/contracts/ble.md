@@ -1,7 +1,8 @@
 # BLE contract (Core service)
 
-The BLE protocol as implemented in production **7.09**, and in **709A**, which does not change
-`BLE/` or `Preferences/` (see [../baseline.md](../baseline.md)). This is the contract in the field.
+The BLE protocol as implemented in production **7.11** (`v7.11`, Sync 8). 709A and 7.10 changed neither
+`BLE/` nor `Preferences/`; 7.11 changes only the apply after a write of `ofek` (the place model, §6.5),
+not the wire format (see [../baseline.md](../baseline.md)). This is the contract in the field.
 How older firmware that the app may still meet behaves differently: §9. The OTA service contract
 (not written yet) and the advertisement contract (not written yet) are separate.
 
@@ -329,16 +330,28 @@ The apply steps are in `handlePref`, `case PREF_OP_WRITE`, after `sendOk` (`Core
 | 6 | `ofek` | ≠ 0 | `SetOfekState::printUpdateSucc` | `OfekState.cpp` |
 | 4 | `shita` | any (after range check) | `ShitaState::setShita` | `ShitaState.cpp` |
 
-- **`ofek` = 0 ("apply custom place"):** success message, `globalchangedOfek = false`,
-  `initPlace()`, `ofek = 0`, `bl.configStates()`, `updateDayValues = true`. This is the last
-  write of the app's custom-place sequence.
-- **`ofek` ≠ 0 (city from the list):** success message; writes `nerot` and `homa` from
-  `places[ofek]`; `initPlace()`; writes `nz_hul` and `hul` = `places[ofek].hul`;
-  `bl.configStates()`; `updateDayValues = true`. Same function as the menu
-  (`SetOfekState::okAction`).
-  **Side effects on the wire:** a city write changes four more keys in NVS (`nerot`, `homa`,
-  `nz_hul`, `hul`), and they show up in the next `PREF_OP_SYNC`. `nz_hul` is the Israel/abroad
-  flag of the active place, so a city overwrites the value the custom place had (refactor-log F10).
+Since 7.11 (the place model, refactor-log "Decisions", "The place model") the place fields are the
+source of truth: `place` is always built from them, and `ofek` selects only the visible sunrise / sunset
+tables. A BLE write of a place field (`nz_lat`, `nz_long`, `nz_height`, `timezone`, `nz_hul`, `homa`,
+`textPlace`) is still saved only, with no apply; it takes effect at the next `initPlace` (for example the
+`ofek` write that ends the app's custom-place sequence).
+
+- **`ofek` = 0 ("apply custom place"):** success message, `globalchangedOfek = false`, `ofek = 0`,
+  `hul = nz_hul`, `initPlace()` (after `ofek = 0`, so `place` gets no city tables; F28 fixed in 7.11),
+  `bl.configStates()`, `updateDayValues = true`. The place fields and `textPlace` are kept as written.
+  This is the last write of the app's custom-place sequence.
+- **`ofek` ≠ 0 (city from the list):** success message; `writeCityToFields(ofek)`: writes `nz_lat`,
+  `nz_long`, `nz_height`, `timezone`, `nz_hul`, `homa`, `nerot` and `textPlace` (the city's name) from
+  `places[ofek]`; `hul = nz_hul`; `initPlace()`; `bl.configStates()`; `updateDayValues = true`. Same
+  function as the menu (`SetOfekState::okAction`).
+  **Side effects on the wire:** a city write changes up to nine more keys in NVS (the eight above and
+  `hul`; only those whose value changes are saved), and they show up in the next `PREF_OP_SYNC`. Place
+  fields the app wrote just before (for example from the map) are overwritten by the city's data: the
+  list wins. `nz_hul` is the Israel/abroad flag of the active place (refactor-log F10).
+- **First boot of 7.11 (not BLE):** `migratePlaceFields` in `setup`, before `initPlace` and before BLE
+  starts: when `forceWrite` (index 1) < 1 and `ofek` ≠ 0, the city's data are written into the place
+  fields; then `forceWrite` = 1. So SYNC also reports `forceWrite` (1) and the place fields after the
+  upgrade. Key, type, default and index of `forceWrite` are unchanged; it now holds the data version.
 - **`shita`:** `shitot[shita]->setDefault()` (writes the calculation-method preferences of that
   shita), `bl.configStates()`, `updateDayValues = true`, success message. Same function as the
   menu (`ShitaState::okAction`). The app writes `shita` and then reads the method preferences
@@ -550,3 +563,4 @@ by the owner.
 | below 7.08 | No range check for `zeetCochavim`, `rabenuTam`, `zeetShabat`, `zeetZom`: any value is stored | No handling in the app |
 | below 7.08 | Key `dayIndex` at index 3 (U8, default 1). READ / WRITE accept it; JC6416 writes it every day, so SYNC almost always returns 3 | The app defines `dayIndex` at index 3 and does not use it beyond the definition |
 | below 7.09, JC6416 / JC4020 | Table ends at 73: `screen` = 72 (default 1), `bt` = 73; `colorIvri`, `colorLoazi`, `colorParashaV` → `INVALID_KEY`. `leil` default 0 | The app's map ends at 71 and `getDefinitionByIndex` returns null for 72–73, so they are ignored. App default of `leil` is 1: a clock at its `leil` default 0 is not reported by SYNC, and the app shows 1 |
+| below 7.11 | A city write (`ofek` ≠ 0) writes only `nerot`, `homa`, `nz_hul`, `hul`, not the other place fields or `textPlace`; while `ofek` ≠ 0 the place fields are not used (`place` = `places[ofek]`). `ofek` = 0 does not write `hul`, and runs `initPlace` before `ofek = 0` (F28). No conversion; `forceWrite` stays 0 | Planned: `MIN_SW_VERSION_PLACE_MODEL = '7.11'` and `ManufacturerData.supportsPlaceModel` (refactor-log AF3); the place-model behavior of the app only from 7.11, the current behavior below it |

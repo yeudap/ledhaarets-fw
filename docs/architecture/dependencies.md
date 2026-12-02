@@ -63,7 +63,7 @@
 
 ### אימות
 
-הספירה נעשתה בסקריפט קריאה-בלבד. הסקריפט המקורי לא נשמר. הוא נכתב מחדש לפי הכללים שלמעלה, ונשמר ב-[tools/count_deps.py](../../tools/count_deps.py). הוראות שימוש בראש הקובץ. על `9c75812` הוא שחזר את כל 374 הקשתות של המפה הקודמת עם אותו מספר הפניות בדיוק (6,747). מספר המזהים היה זהה ב-372 קשתות, ובשתיים (`MainStateInfoSets→DayInfo`, `MainState→DayInfo`) הוא היה שונה בגלל תוויות של שרשראות עמוקות. על הבסיס הנוכחי: 417 קשתות, 7,488 הפניות.
+הספירה נעשתה בסקריפט קריאה-בלבד. הסקריפט המקורי לא נשמר. הוא נכתב מחדש לפי הכללים שלמעלה, ונשמר ב-[tools/count_deps.py](../../tools/count_deps.py). הוראות שימוש בראש הקובץ. על `9c75812` הוא שחזר את כל 374 הקשתות של המפה הקודמת עם אותו מספר הפניות בדיוק (6,747). מספר המזהים היה זהה ב-372 קשתות, ובשתיים (`MainStateInfoSets→DayInfo`, `MainState→DayInfo`) הוא היה שונה בגלל תוויות של שרשראות עמוקות. על הבסיס הנוכחי: 417 קשתות, 7,504 הפניות.
 
 חמשת התאים שנבדקו ידנית מול grep בספירה המקורית נבדקו שוב על הבסיס הנוכחי, והכלי נותן בהם את אותן תוצאות כמו grep:
 
@@ -149,8 +149,8 @@ flowchart TD
   STATES -->|1061| SCREENS
   STATES -->|946| DB
   SCREENS -->|723| RENDER
-  STATES -->|377| PREFS
-  DB -->|255| PREFS
+  STATES -->|383| PREFS
+  DB -->|264| PREFS
   STATES -->|248| RENDER
   LOGIC -->|185| STATES
   STATES -->|173| CLK
@@ -184,7 +184,7 @@ flowchart TD
 | `Logic → Render` | 9 | |
 | `main → HW` | 8 | |
 | `BLE → CLK` | 7 | |
-| `main → DB` | 6 | כולל רישום ההעדפות של DB (`registerPlacePrefs`, `registerShitaPrefs`, 2b.1–2b.2) |
+| `main → DB` | 7 | כולל רישום ההעדפות של DB (`registerPlacePrefs`, `registerShitaPrefs`, 2b.1–2b.2) וההמרה למודל המקום (`migratePlaceFields`, Sync 8) |
 | `main → Screens` | 5 | |
 | `HW → BTN` | 4 | |
 | `HW → CLK` | 4 | |
@@ -273,37 +273,37 @@ flowchart TD
 | 58 | `States/ConfigState` | `States/States.h` | 36 | 16 | `SetBTState`×5, `SetResetAllState`×5, `SetResetPassState`×5 |  |
 | 59 | `States/OfekState` | `Screens/Screens.h` | 35 | 6 | `setClockScreen`×14, `menuScreen`×11, `menuScreen.timeZone`×4 |  |
 | 60 | `Logic` | `BLE/Commands` | 34 | 1 | `MenuCommand`×34 | נגד הכיוון |
-| 61 | `States/MainStateTimeSets` | `DB/DayInfo` | 33 | 19 | `dayInfo.getZeetCochavim`×5, `dayInfo.getZriha`×4, `dayInfo.minhaKtana`×3 |  |
-| 62 | `States/MainStateTimeSets` | `States/States.h` | 33 | 1 | `MainState`×33 |  |
-| 63 | `States/SetTochenInfoState` | `States/States.h` | 33 | 15 | `SetTohenBottomLineNetzSet`×5, `SetTohenInfoStateKezevSet`×5, `SetTohenBottomLineDafYomi`×2 |  |
-| 64 | `Preferences/PresentationPrefs` | `Preferences/UserPreferences` | 32 | 8 | `PrefDef`×8, `UserPref`×8, `prefDefaultInRange`×6 |  |
-| 65 | `Screens/MainScreen` | `Text` | 32 | 4 | `Text`×25, `CENTER`×5, `LEFT` |  |
-| 66 | `States/ConfigState` | `Screens/Screens.h` | 32 | 7 | `messageScreen`×10, `menuScreen`×9, `resetScreen`×8 |  |
-| 67 | `States/ColorState` | `Logic` | 31 | 4 | `bl.mainState`×22, `bl.configStates`×7, `Logic` |  |
-| 68 | `States/SetInputText` | `Logic` | 31 | 4 | `bl.mainState`×27, `bl.configStates`×2, `Logic` |  |
-| 69 | `main` | `BTN/Button` | 31 | 12 | `long_push_temp`×8, `Button`×4, `okButton.isPushed`×4 |  |
-| 70 | `States/MainState` | `Screens/Screens.h` | 30 | 11 | `mainScreen`×16, `mainScreen.colorBottomT`×3, `mainScreen.colorBottomV`×2 |  |
-| 71 | `States/OfekState` | `Preferences/DataPrefs` | 30 | 8 | `dataPrefs.place.nz_height`×6, `dataPrefs.place.timezone`×6, `dataPrefs.place.homa`×4 |  |
-| 72 | `States/SetInputText` | `Screens/Screens.h` | 30 | 11 | `menuScreen.kezev`×6, `textScreen.text2`×5, `mainScreen.iluyNishmat`×3 |  |
-| 73 | `States/MinhagState` | `Logic` | 29 | 4 | `bl.mainState`×14, `bl.configStates`×13, `Logic` |  |
-| 74 | `States/SetClockState` | `DB/Strings` | 29 | 11 | `strings.menuClock`×9, `strings.kivunShaon`×6, `strings.kavuy`×2 |  |
-| 75 | `main` | `States/State` | 29 | 12 | `currentState`×10, `currentState.showStateScreen`×9, `State` |  |
-| 76 | `Area` | `Display` | 28 | 1 | `display`×28 |  |
-| 77 | `States/OfekState` | `Preferences/UserPreferences` | 28 | 7 | `UserPreferences`×14, `PO_MENU`×5, `PA_CONFIG`×2 |  |
-| 78 | `States/SetTochenInfoState` | `Screens/Screens.h` | 28 | 4 | `menuScreen`×14, `menuScreen.kezev`×6, `menuScreen.netz`×6 |  |
-| 79 | `Preferences/UserPreferences` | `Preferences/LogicPrefs` | 27 | 27 | `logicPrefs.HAZ`, `logicPrefs.HMM`, `logicPrefs.IORT` |  |
-| 80 | `Preferences/UserPreferences` | `Preferences/DataPrefs` | 26 | 26 | `dataPrefs.minhagim.eda`, `dataPrefs.minhagim.hul`, `dataPrefs.minhagim.shanim` |  |
-| 81 | `States/Digit` | `Colors` | 26 | 1 | `BLACK`×26 |  |
-| 82 | `States/SetClockState` | `Preferences/PresentationPrefs` | 26 | 4 | `presentationPrefs.timeFormat`×10, `presentationPrefs.dateFormat`×7, `presentationPrefs.clockFormat`×5 |  |
-| 83 | `States/MainStateTimeSets` | `DB/Strings` | 25 | 16 | `strings.zriha`×3, `strings.aHashahar`×2, `strings.adhaz`×2 |  |
-| 84 | `States/OfekState` | `DB/Strings` | 25 | 9 | `strings.ofekTitle`×11, `strings.bharOfek`×3, `strings.hagderMakom`×3 |  |
-| 85 | `States/SetInputText` | `Area` | 25 | 23 | `mainScreen.iluyNishmat.addRoundRectBorder`×2, `textScreen.text2.addRoundRectBorder`×2, `mainScreen.iluyNishmat.textFits` |  |
-| 86 | `DB/Sun` | `DB/Zman` | 24 | 3 | `Zman`×21, `decimalDayToTime`×2, `TimeToDecimalDay` |  |
-| 87 | `Logic` | `Preferences/UserPreferences` | 24 | 9 | `PF_NONE`×7, `PrefFeedback`×6, `PO_BLE`×3 |  |
-| 88 | `States/States.h` | `Screens/Screens.h` | 24 | 24 | `AboutScreen`, `BrightnessScreen`, `ColorScreen` |  |
-| 89 | `DB/DayInfo` | `DB/Shita` | 23 | 9 | `TEIMAN_BALADI`×4, `ASHKENAZ`×3, `CHABAD`×3 |  |
-| 90 | `BLE/Authmanager` | `BLE/CoreService` | 22 | 3 | `AUTH_CLIENT_ID_SIZE`×12, `AUTH_TRUSTED_SLOTS`×6, `AUTH_DEFAULT_PIN`×4 |  |
-| 91 | `DB/Place` | `Preferences/DataPrefs` | 22 | 10 | `dataPrefs.place.ofek`×6, `dataPrefs.place.nz_hul`×3, `dataPrefs.minhagim.hul`×2 |  |
+| 61 | `States/OfekState` | `Preferences/DataPrefs` | 34 | 9 | `dataPrefs.place.nz_height`×6, `dataPrefs.place.timezone`×6, `dataPrefs.place.homa`×4 |  |
+| 62 | `States/MainStateTimeSets` | `DB/DayInfo` | 33 | 19 | `dayInfo.getZeetCochavim`×5, `dayInfo.getZriha`×4, `dayInfo.minhaKtana`×3 |  |
+| 63 | `States/MainStateTimeSets` | `States/States.h` | 33 | 1 | `MainState`×33 |  |
+| 64 | `States/SetTochenInfoState` | `States/States.h` | 33 | 15 | `SetTohenBottomLineNetzSet`×5, `SetTohenInfoStateKezevSet`×5, `SetTohenBottomLineDafYomi`×2 |  |
+| 65 | `Preferences/PresentationPrefs` | `Preferences/UserPreferences` | 32 | 8 | `PrefDef`×8, `UserPref`×8, `prefDefaultInRange`×6 |  |
+| 66 | `Screens/MainScreen` | `Text` | 32 | 4 | `Text`×25, `CENTER`×5, `LEFT` |  |
+| 67 | `States/ConfigState` | `Screens/Screens.h` | 32 | 7 | `messageScreen`×10, `menuScreen`×9, `resetScreen`×8 |  |
+| 68 | `States/ColorState` | `Logic` | 31 | 4 | `bl.mainState`×22, `bl.configStates`×7, `Logic` |  |
+| 69 | `States/SetInputText` | `Logic` | 31 | 4 | `bl.mainState`×27, `bl.configStates`×2, `Logic` |  |
+| 70 | `main` | `BTN/Button` | 31 | 12 | `long_push_temp`×8, `Button`×4, `okButton.isPushed`×4 |  |
+| 71 | `States/MainState` | `Screens/Screens.h` | 30 | 11 | `mainScreen`×16, `mainScreen.colorBottomT`×3, `mainScreen.colorBottomV`×2 |  |
+| 72 | `States/OfekState` | `Preferences/UserPreferences` | 30 | 7 | `UserPreferences`×16, `PO_MENU`×5, `PA_CONFIG`×2 |  |
+| 73 | `States/SetInputText` | `Screens/Screens.h` | 30 | 11 | `menuScreen.kezev`×6, `textScreen.text2`×5, `mainScreen.iluyNishmat`×3 |  |
+| 74 | `DB/Place` | `Preferences/DataPrefs` | 29 | 10 | `dataPrefs.place.ofek`×9, `dataPrefs.place.nz_hul`×3, `dataPrefs.place.nz_lat`×3 |  |
+| 75 | `States/MinhagState` | `Logic` | 29 | 4 | `bl.mainState`×14, `bl.configStates`×13, `Logic` |  |
+| 76 | `States/SetClockState` | `DB/Strings` | 29 | 11 | `strings.menuClock`×9, `strings.kivunShaon`×6, `strings.kavuy`×2 |  |
+| 77 | `main` | `States/State` | 29 | 12 | `currentState`×10, `currentState.showStateScreen`×9, `State` |  |
+| 78 | `Area` | `Display` | 28 | 1 | `display`×28 |  |
+| 79 | `States/SetTochenInfoState` | `Screens/Screens.h` | 28 | 4 | `menuScreen`×14, `menuScreen.kezev`×6, `menuScreen.netz`×6 |  |
+| 80 | `Preferences/UserPreferences` | `Preferences/LogicPrefs` | 27 | 27 | `logicPrefs.HAZ`, `logicPrefs.HMM`, `logicPrefs.IORT` |  |
+| 81 | `Preferences/UserPreferences` | `Preferences/DataPrefs` | 26 | 26 | `dataPrefs.minhagim.eda`, `dataPrefs.minhagim.hul`, `dataPrefs.minhagim.shanim` |  |
+| 82 | `States/Digit` | `Colors` | 26 | 1 | `BLACK`×26 |  |
+| 83 | `States/SetClockState` | `Preferences/PresentationPrefs` | 26 | 4 | `presentationPrefs.timeFormat`×10, `presentationPrefs.dateFormat`×7, `presentationPrefs.clockFormat`×5 |  |
+| 84 | `States/MainStateTimeSets` | `DB/Strings` | 25 | 16 | `strings.zriha`×3, `strings.aHashahar`×2, `strings.adhaz`×2 |  |
+| 85 | `States/OfekState` | `DB/Strings` | 25 | 9 | `strings.ofekTitle`×11, `strings.bharOfek`×3, `strings.hagderMakom`×3 |  |
+| 86 | `States/SetInputText` | `Area` | 25 | 23 | `mainScreen.iluyNishmat.addRoundRectBorder`×2, `textScreen.text2.addRoundRectBorder`×2, `mainScreen.iluyNishmat.textFits` |  |
+| 87 | `DB/Sun` | `DB/Zman` | 24 | 3 | `Zman`×21, `decimalDayToTime`×2, `TimeToDecimalDay` |  |
+| 88 | `Logic` | `Preferences/UserPreferences` | 24 | 9 | `PF_NONE`×7, `PrefFeedback`×6, `PO_BLE`×3 |  |
+| 89 | `States/States.h` | `Screens/Screens.h` | 24 | 24 | `AboutScreen`, `BrightnessScreen`, `ColorScreen` |  |
+| 90 | `DB/DayInfo` | `DB/Shita` | 23 | 9 | `TEIMAN_BALADI`×4, `ASHKENAZ`×3, `CHABAD`×3 |  |
+| 91 | `BLE/Authmanager` | `BLE/CoreService` | 22 | 3 | `AUTH_CLIENT_ID_SIZE`×12, `AUTH_TRUSTED_SLOTS`×6, `AUTH_DEFAULT_PIN`×4 |  |
 | 92 | `States/MainStateTimeSets` | `Preferences/LogicPrefs` | 22 | 8 | `logicPrefs.HAZ`×3, `logicPrefs.HMM`×3, `logicPrefs.PSZ`×3 |  |
 | 93 | `States/EdotState` | `DB/Strings` | 21 | 8 | `strings.minhagTitle`×7, `strings.ashkenaz`×2, `strings.bneiHul`×2 |  |
 | 94 | `Screens/SetClockScreen` | `Text` | 20 | 2 | `Text`×16, `CENTER`×4 |  |
@@ -343,26 +343,26 @@ flowchart TD
 | 128 | `States/SetTochenInfoState` | `Screens/MenuScreen` | 14 | 1 | `menuScreen.printMenu`×14 |  |
 | 129 | `Logic` | `DB/Place` | 13 | 7 | `latFrac`×2, `latInt`×2, `latPre`×2 |  |
 | 130 | `States/SetTochenTimeState` | `Screens/MenuScreen` | 13 | 1 | `menuScreen.printMenu`×13 |  |
-| 131 | `DB/Shita` | `Preferences/UserPreferences` | 12 | 6 | `UserPreferences`×7, `PA_CONFIG`, `PA_DAY` |  |
-| 132 | `Preferences/UserPreferences` | `Preferences/DisplayPrefs` | 12 | 12 | `displayPrefs.brightness`, `displayPrefs.clockFont`, `displayPrefs.colorBottomT` |  |
-| 133 | `Screens/RegsScreen` | `Preferences/PresentationPrefs` | 12 | 6 | `presentationPrefs.clockFormat`×2, `presentationPrefs.dateFormat`×2, `presentationPrefs.layout.middleLine`×2 |  |
-| 134 | `States/MinhagState` | `Area` | 12 | 12 | `menuScreen.nerot.addArrows`, `menuScreen.nerot.addRoundRect`, `menuScreen.nerot.high` |  |
-| 135 | `States/MinhagState` | `Screens/messageScreen` | 12 | 1 | `messageScreen.printMessages`×12 |  |
-| 136 | `States/ShitaState` | `DB/Shita` | 12 | 3 | `numOfShitot`×7, `shitot`×4, `Shita` |  |
-| 137 | `States/States.h` | `States/Digit` | 12 | 1 | `Digit`×12 |  |
-| 138 | `Logic` | `States/State` | 11 | 3 | `currentState`×6, `State`×4, `currentState.showStateScreen` |  |
-| 139 | `Screens/TextScreen` | `Colors` | 11 | 3 | `BLACK`×8, `BLUE`×2, `WHITE` |  |
-| 140 | `Screens/VersionScreen` | `Area` | 11 | 1 | `Area`×11 |  |
-| 141 | `States/Digit` | `Display` | 11 | 1 | `display`×11 |  |
-| 142 | `States/OfekState` | `Screens/MenuScreen` | 11 | 1 | `menuScreen.printMenu`×11 |  |
-| 143 | `States/SetInputText` | `DB/Strings` | 11 | 5 | `strings.aroch`×3, `strings.empty`×3, `strings.hakdasha`×3 |  |
-| 144 | `States/UpdateState` | `Screens/Screens.h` | 11 | 1 | `messageScreen`×11 |  |
-| 145 | `main` | `BLE/Commands` | 11 | 4 | `currentMenuCommand`×4, `MenuCommand`×3, `ButtonCommand`×2 |  |
-| 146 | `BLE/CoreService` | `Preferences/UserPreferences` | 10 | 7 | `userPreferences`×4, `PO_BLE`, `PW_BAD_BYTES` |  |
-| 147 | `BLE/OtaProtocol` | `Logic` | 10 | 3 | `bl.updateState`×8, `Logic`, `bl` |  |
-| 148 | `BTN/Button` | `BLE/Commands` | 10 | 2 | `ButtonCommand`×8, `currentButtonCommand`×2 | מכוון: לחיצה מדומה |
-| 149 | `DB/DB` | `DB/LoaziDate` | 10 | 1 | `LoaziDate`×10 |  |
-| 150 | `DB/Place` | `Preferences/UserPreferences` | 10 | 8 | `UserPreferences`×3, `PA_CONFIG`, `PA_DAY` |  |
+| 131 | `DB/Place` | `Preferences/UserPreferences` | 12 | 9 | `UserPreferences`×3, `userPreferences.forceWrite`×2, `PA_CONFIG` |  |
+| 132 | `DB/Shita` | `Preferences/UserPreferences` | 12 | 6 | `UserPreferences`×7, `PA_CONFIG`, `PA_DAY` |  |
+| 133 | `Preferences/UserPreferences` | `Preferences/DisplayPrefs` | 12 | 12 | `displayPrefs.brightness`, `displayPrefs.clockFont`, `displayPrefs.colorBottomT` |  |
+| 134 | `Screens/RegsScreen` | `Preferences/PresentationPrefs` | 12 | 6 | `presentationPrefs.clockFormat`×2, `presentationPrefs.dateFormat`×2, `presentationPrefs.layout.middleLine`×2 |  |
+| 135 | `States/MinhagState` | `Area` | 12 | 12 | `menuScreen.nerot.addArrows`, `menuScreen.nerot.addRoundRect`, `menuScreen.nerot.high` |  |
+| 136 | `States/MinhagState` | `Screens/messageScreen` | 12 | 1 | `messageScreen.printMessages`×12 |  |
+| 137 | `States/ShitaState` | `DB/Shita` | 12 | 3 | `numOfShitot`×7, `shitot`×4, `Shita` |  |
+| 138 | `States/States.h` | `States/Digit` | 12 | 1 | `Digit`×12 |  |
+| 139 | `Logic` | `States/State` | 11 | 3 | `currentState`×6, `State`×4, `currentState.showStateScreen` |  |
+| 140 | `Screens/TextScreen` | `Colors` | 11 | 3 | `BLACK`×8, `BLUE`×2, `WHITE` |  |
+| 141 | `Screens/VersionScreen` | `Area` | 11 | 1 | `Area`×11 |  |
+| 142 | `States/Digit` | `Display` | 11 | 1 | `display`×11 |  |
+| 143 | `States/OfekState` | `Screens/MenuScreen` | 11 | 1 | `menuScreen.printMenu`×11 |  |
+| 144 | `States/SetInputText` | `DB/Strings` | 11 | 5 | `strings.aroch`×3, `strings.empty`×3, `strings.hakdasha`×3 |  |
+| 145 | `States/UpdateState` | `Screens/Screens.h` | 11 | 1 | `messageScreen`×11 |  |
+| 146 | `main` | `BLE/Commands` | 11 | 4 | `currentMenuCommand`×4, `MenuCommand`×3, `ButtonCommand`×2 |  |
+| 147 | `BLE/CoreService` | `Preferences/UserPreferences` | 10 | 7 | `userPreferences`×4, `PO_BLE`, `PW_BAD_BYTES` |  |
+| 148 | `BLE/OtaProtocol` | `Logic` | 10 | 3 | `bl.updateState`×8, `Logic`, `bl` |  |
+| 149 | `BTN/Button` | `BLE/Commands` | 10 | 2 | `ButtonCommand`×8, `currentButtonCommand`×2 | מכוון: לחיצה מדומה |
+| 150 | `DB/DB` | `DB/LoaziDate` | 10 | 1 | `LoaziDate`×10 |  |
 | 151 | `Logic` | `DB/DayInfo` | 10 | 6 | `DayInfo`×5, `dayInfo`, `dayInfoNextShabat` |  |
 | 152 | `Screens/ResetScreen` | `Colors` | 10 | 4 | `BLACK`×4, `BLUE`×2, `GREEN`×2 |  |
 | 153 | `Screens/SetClockScreen` | `Screens/Screens.h` | 10 | 1 | `SetClockScreen`×10 |  |
@@ -501,67 +501,67 @@ flowchart TD
 | 286 | `States/MainStateTimeSets` | `Text` | 3 | 2 | `Text`×2, `CENTER` |  |
 | 287 | `States/SetInputText` | `Fonts` | 3 | 2 | `font6`×2, `font7` |  |
 | 288 | `States/SetInputText` | `Screens/MenuScreen` | 3 | 1 | `menuScreen.printMenu`×3 |  |
-| 289 | `main` | `DB/Strings` | 3 | 3 | `Strings`, `strings`, `strings.setStringsHeb` |  |
-| 290 | `main` | `Screens/Screens.h` | 3 | 2 | `messageScreen`×2, `logoScreen` |  |
-| 291 | `BLE/Bluetooth` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 292 | `BLE/Bluetooth` | `Screens/Screens.h` | 2 | 1 | `messageScreen`×2 |  |
-| 293 | `BLE/CoreService` | `BLE/Bluetooth` | 2 | 1 | `deviceConnected`×2 |  |
-| 294 | `BLE/CoreService` | `States/SetClockState` | 2 | 2 | `bl.setClockState.commonMenuAction`, `bl.setClockState.validateAndSetTime` |  |
-| 295 | `DB/DB` | `DB/Place` | 2 | 1 | `Place`×2 |  |
-| 296 | `DB/DB` | `DataBase` | 2 | 2 | `Tucazinsky_db`, `common_db` |  |
-| 297 | `DB/DayInfo` | `DB/DafYomi` | 2 | 1 | `DafYomi`×2 |  |
-| 298 | `DB/DayInfo` | `DB/HebrewDate` | 2 | 1 | `HebrewDate`×2 |  |
-| 299 | `DB/DayInfo` | `Preferences/LogicPrefs` | 2 | 1 | `logicPrefs.showIsraeli`×2 |  |
-| 300 | `DB/DayInfo` | `Preferences/PresentationPrefs` | 2 | 1 | `presentationPrefs.leil`×2 |  |
-| 301 | `DB/DayInfo` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 302 | `DB/Zman` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 303 | `Logic` | `Preferences/PresentationPrefs` | 2 | 2 | `presentationPrefs.clockFormat`, `presentationPrefs.dateFormat` |  |
-| 304 | `Logic` | `Screens/messageScreen` | 2 | 1 | `messageScreen.printMessages`×2 |  |
-| 305 | `Logic` | `States/OfekState` | 2 | 1 | `globalchangedOfek`×2 |  |
-| 306 | `Logic` | `Text` | 2 | 1 | `font_list`×2 |  |
-| 307 | `Screens/AboutScreen` | `Screens/Screens.h` | 2 | 1 | `AboutScreen`×2 |  |
-| 308 | `Screens/BrightnessScreen` | `Area` | 2 | 1 | `Area`×2 |  |
-| 309 | `Screens/ColorScreen` | `Area` | 2 | 1 | `Area`×2 |  |
-| 310 | `Screens/LogoScreen` | `Colors` | 2 | 2 | `BLACK`, `BLUE` |  |
-| 311 | `Screens/LogoScreen` | `Screens/Screens.h` | 2 | 1 | `LogoScreen`×2 |  |
-| 312 | `Screens/LogoScreen` | `Text` | 2 | 1 | `Text`×2 |  |
-| 313 | `Screens/RegsScreen` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 314 | `Screens/Screens.h` | `DB/Strings` | 2 | 2 | `Strings`, `strings` |  |
-| 315 | `Screens/Screens.h` | `DB/Zman` | 2 | 1 | `Zman`×2 | צדדית |
-| 316 | `Screens/Screens.h` | `Text` | 2 | 1 | `Text`×2 |  |
-| 317 | `Screens/TextScreen` | `DB/Strings` | 2 | 2 | `strings.TextsTitle`, `strings.mchak` |  |
-| 318 | `Screens/TextScreen` | `Fonts` | 2 | 2 | `font6`, `font7` |  |
-| 319 | `States/BrightnessState` | `Preferences/DisplayPrefs` | 2 | 1 | `displayPrefs.brightness`×2 |  |
-| 320 | `States/ConfigState` | `Area` | 2 | 2 | `menuScreen.bt.addArrows`, `menuScreen.bt.addRoundRectBorder` |  |
-| 321 | `States/ConfigState` | `BLE/Authmanager` | 2 | 1 | `authManager.factoryReset`×2 | נגד הכיוון |
-| 322 | `States/ConfigState` | `BLE/Bluetooth` | 2 | 1 | `bleApplyState`×2 | נגד הכיוון |
-| 323 | `States/ConfigState` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
-| 324 | `States/FontState` | `States/MainState` | 2 | 2 | `bl.mainState.checkTimeChanged`, `bl.mainState.updateClockOnScreen` |  |
-| 325 | `States/MainState` | `Area` | 2 | 2 | `mainScreen.infoAll.clearArea`, `mainScreen.zmanAll.clearArea` |  |
-| 326 | `States/MainState` | `DB/HebrewDate` | 2 | 1 | `dayInfo.hebrewDate.toString`×2 |  |
-| 327 | `States/MainState` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
-| 328 | `States/MainStateInfoSets` | `DB/DafYomi` | 2 | 2 | `dayInfo.dafYomiBavli.toString`, `dayInfo.dafYomiYerushalmi.toString` |  |
-| 329 | `States/MainStateInfoSets` | `DB/HebrewDate` | 2 | 1 | `dayInfo.hebrewDate.toString`×2 |  |
-| 330 | `States/MainStateTimeSets` | `DB/Shita` | 2 | 1 | `CHABAD`×2 |  |
-| 331 | `States/MainStateTimeSets` | `Preferences/DataPrefs` | 2 | 1 | `dataPrefs.minhagim.eda`×2 |  |
-| 332 | `States/MinhagState` | `Colors` | 2 | 1 | `YELLOW`×2 |  |
-| 333 | `States/OfekState` | `Display` | 2 | 1 | `display`×2 |  |
-| 334 | `States/SetClockState` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
-| 335 | `States/SetInputText` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 336 | `States/SetInputText` | `Screens/TextScreen` | 2 | 2 | `textScreen.printDelete`, `textScreen.printScreen` |  |
-| 337 | `States/SetInputText` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
-| 338 | `States/SetTochenInfoState` | `Colors` | 2 | 1 | `YELLOW`×2 |  |
-| 339 | `States/SetTochenInfoState` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 340 | `States/SetTochenInfoState` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
-| 341 | `States/SetTochenTimeState` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 342 | `States/SetTochenTimeState` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
-| 343 | `States/ShitaState` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
-| 344 | `States/ShitaState` | `Preferences/DataPrefs` | 2 | 1 | `dataPrefs.zmanim.shita`×2 |  |
-| 345 | `States/States` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
-| 346 | `States/States.h` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
-| 347 | `States/States.h` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
-| 348 | `main` | `CLK/Clock` | 2 | 2 | `validate_rtc`, `validate_time` |  |
-| 349 | `main` | `DB/Place` | 2 | 2 | `initPlace`, `registerPlacePrefs` |  |
+| 289 | `main` | `DB/Place` | 3 | 3 | `initPlace`, `migratePlaceFields`, `registerPlacePrefs` |  |
+| 290 | `main` | `DB/Strings` | 3 | 3 | `Strings`, `strings`, `strings.setStringsHeb` |  |
+| 291 | `main` | `Screens/Screens.h` | 3 | 2 | `messageScreen`×2, `logoScreen` |  |
+| 292 | `BLE/Bluetooth` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 293 | `BLE/Bluetooth` | `Screens/Screens.h` | 2 | 1 | `messageScreen`×2 |  |
+| 294 | `BLE/CoreService` | `BLE/Bluetooth` | 2 | 1 | `deviceConnected`×2 |  |
+| 295 | `BLE/CoreService` | `States/SetClockState` | 2 | 2 | `bl.setClockState.commonMenuAction`, `bl.setClockState.validateAndSetTime` |  |
+| 296 | `DB/DB` | `DB/Place` | 2 | 1 | `Place`×2 |  |
+| 297 | `DB/DB` | `DataBase` | 2 | 2 | `Tucazinsky_db`, `common_db` |  |
+| 298 | `DB/DayInfo` | `DB/DafYomi` | 2 | 1 | `DafYomi`×2 |  |
+| 299 | `DB/DayInfo` | `DB/HebrewDate` | 2 | 1 | `HebrewDate`×2 |  |
+| 300 | `DB/DayInfo` | `Preferences/LogicPrefs` | 2 | 1 | `logicPrefs.showIsraeli`×2 |  |
+| 301 | `DB/DayInfo` | `Preferences/PresentationPrefs` | 2 | 1 | `presentationPrefs.leil`×2 |  |
+| 302 | `DB/DayInfo` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 303 | `DB/Zman` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 304 | `Logic` | `Preferences/PresentationPrefs` | 2 | 2 | `presentationPrefs.clockFormat`, `presentationPrefs.dateFormat` |  |
+| 305 | `Logic` | `Screens/messageScreen` | 2 | 1 | `messageScreen.printMessages`×2 |  |
+| 306 | `Logic` | `States/OfekState` | 2 | 1 | `globalchangedOfek`×2 |  |
+| 307 | `Logic` | `Text` | 2 | 1 | `font_list`×2 |  |
+| 308 | `Screens/AboutScreen` | `Screens/Screens.h` | 2 | 1 | `AboutScreen`×2 |  |
+| 309 | `Screens/BrightnessScreen` | `Area` | 2 | 1 | `Area`×2 |  |
+| 310 | `Screens/ColorScreen` | `Area` | 2 | 1 | `Area`×2 |  |
+| 311 | `Screens/LogoScreen` | `Colors` | 2 | 2 | `BLACK`, `BLUE` |  |
+| 312 | `Screens/LogoScreen` | `Screens/Screens.h` | 2 | 1 | `LogoScreen`×2 |  |
+| 313 | `Screens/LogoScreen` | `Text` | 2 | 1 | `Text`×2 |  |
+| 314 | `Screens/RegsScreen` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 315 | `Screens/Screens.h` | `DB/Strings` | 2 | 2 | `Strings`, `strings` |  |
+| 316 | `Screens/Screens.h` | `DB/Zman` | 2 | 1 | `Zman`×2 | צדדית |
+| 317 | `Screens/Screens.h` | `Text` | 2 | 1 | `Text`×2 |  |
+| 318 | `Screens/TextScreen` | `DB/Strings` | 2 | 2 | `strings.TextsTitle`, `strings.mchak` |  |
+| 319 | `Screens/TextScreen` | `Fonts` | 2 | 2 | `font6`, `font7` |  |
+| 320 | `States/BrightnessState` | `Preferences/DisplayPrefs` | 2 | 1 | `displayPrefs.brightness`×2 |  |
+| 321 | `States/ConfigState` | `Area` | 2 | 2 | `menuScreen.bt.addArrows`, `menuScreen.bt.addRoundRectBorder` |  |
+| 322 | `States/ConfigState` | `BLE/Authmanager` | 2 | 1 | `authManager.factoryReset`×2 | נגד הכיוון |
+| 323 | `States/ConfigState` | `BLE/Bluetooth` | 2 | 1 | `bleApplyState`×2 | נגד הכיוון |
+| 324 | `States/ConfigState` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
+| 325 | `States/FontState` | `States/MainState` | 2 | 2 | `bl.mainState.checkTimeChanged`, `bl.mainState.updateClockOnScreen` |  |
+| 326 | `States/MainState` | `Area` | 2 | 2 | `mainScreen.infoAll.clearArea`, `mainScreen.zmanAll.clearArea` |  |
+| 327 | `States/MainState` | `DB/HebrewDate` | 2 | 1 | `dayInfo.hebrewDate.toString`×2 |  |
+| 328 | `States/MainState` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
+| 329 | `States/MainStateInfoSets` | `DB/DafYomi` | 2 | 2 | `dayInfo.dafYomiBavli.toString`, `dayInfo.dafYomiYerushalmi.toString` |  |
+| 330 | `States/MainStateInfoSets` | `DB/HebrewDate` | 2 | 1 | `dayInfo.hebrewDate.toString`×2 |  |
+| 331 | `States/MainStateTimeSets` | `DB/Shita` | 2 | 1 | `CHABAD`×2 |  |
+| 332 | `States/MainStateTimeSets` | `Preferences/DataPrefs` | 2 | 1 | `dataPrefs.minhagim.eda`×2 |  |
+| 333 | `States/MinhagState` | `Colors` | 2 | 1 | `YELLOW`×2 |  |
+| 334 | `States/OfekState` | `Display` | 2 | 1 | `display`×2 |  |
+| 335 | `States/SetClockState` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
+| 336 | `States/SetInputText` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 337 | `States/SetInputText` | `Screens/TextScreen` | 2 | 2 | `textScreen.printDelete`, `textScreen.printScreen` |  |
+| 338 | `States/SetInputText` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
+| 339 | `States/SetTochenInfoState` | `Colors` | 2 | 1 | `YELLOW`×2 |  |
+| 340 | `States/SetTochenInfoState` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 341 | `States/SetTochenInfoState` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
+| 342 | `States/SetTochenTimeState` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 343 | `States/SetTochenTimeState` | `States/MainState` | 2 | 2 | `bl.mainState.showStateScreen`, `bl.mainState.stateLoop` |  |
+| 344 | `States/ShitaState` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
+| 345 | `States/ShitaState` | `Preferences/DataPrefs` | 2 | 1 | `dataPrefs.zmanim.shita`×2 |  |
+| 346 | `States/States` | `Logic` | 2 | 2 | `Logic`, `bl` |  |
+| 347 | `States/States.h` | `DB/Zman` | 2 | 1 | `Zman`×2 |  |
+| 348 | `States/States.h` | `Preferences/UserPreferences` | 2 | 2 | `UserPreferences`, `userPreferences` |  |
+| 349 | `main` | `CLK/Clock` | 2 | 2 | `validate_rtc`, `validate_time` |  |
 | 350 | `main` | `Preferences/DisplayPrefs` | 2 | 1 | `displayPrefs.brightness`×2 |  |
 | 351 | `BLE/Bluetooth` | `Screens/messageScreen` | 1 | 1 | `messageScreen.printMessages` |  |
 | 352 | `BLE/TextCommandHandler` | `States/SetInputText` | 1 | 1 | `bl.setTohenIluyStateTextList.validateTextLen` |  |
@@ -635,7 +635,7 @@ flowchart TD
 
 </div>
 
-סה"כ 417 קשתות, 7,488 הפניות.
+סה"כ 417 קשתות, 7,504 הפניות.
 
 ## 5. גרף לכל תיקייה (ג)
 
@@ -1272,6 +1272,8 @@ includes שמביאות יחידה שאין אליה הפניה ישירה, אל
 
 אחרי 2b.2 (נבדק בשלושת הדגמים): אותו שינוי בשלושת הדגמים. הוסרו `CoreService → States/ShitaState` (1), `CoreService → States/OfekState` (2), `States/OfekState → Screens/messageScreen` (2) ו-`States/ShitaState → Screens/messageScreen` (1); נוספו `Logic → Preferences/UserPreferences` (24), `Logic → Screens/messageScreen` (2) ו-`Logic → States/OfekState` (2, `globalchangedOfek`). ההטמעה עברה מ-`CoreService` ומהעורכים ל-`Logic::applyPrefs` ולגזירות ב-DB: `CoreService → States/State` 28 → 18, `CoreService → Logic` 13 → 8, `States/OfekState → UserPreferences` 2 → 28, `DB/Place → DataPrefs` 14 → 22. קשתות / הפניות: JC6416 417 / 7,488; JC4020 388 / 7,448; JC6432 435 / 8,204. סכומי הצרכנים: 796 / 832 / 859 → 861 / 897 / 924 (‎+65, כולן `UserPreferences`; השכבות ללא שינוי).
 
+אחרי Sync 8 (פרודקשן 7.11, מודל המקום ו-F29; נבדק בשלושת הדגמים): אף קשת לא נוספה או הוסרה, רק משקלים. `DB/Place → DataPrefs` 22 → 29, `States/OfekState → DataPrefs` 30 → 34 (`textPlace`), `DB/Place → UserPreferences` 10 → 12 (`forceWrite`), `States/OfekState → UserPreferences` 28 → 30, `main → DB/Place` 2 → 3 (`migratePlaceFields`); ב-JC6432 גם `Screens/MainScreen → Area` 84 → 6 (F29, `setArea`). קשתות / הפניות: JC6416 417 / 7,504; JC4020 388 / 7,464; JC6432 435 / 8,142. סכומי הצרכנים: 861 / 897 / 924 → 876 / 912 / 939 (‎+15).
+
 ### JC4020
 
 - **יחידות שחסרות:** אין `States/SetInputText`, `States/SetTochenInfoState`, `States/SetTochenTimeState` ו-`Screens/TextScreen`. במקומן יש `States/SetTochenState.cpp`.
@@ -1321,14 +1323,14 @@ includes שמביאות יחידה שאין אליה הפניה ישירה, אל
 
 | מ-\אל | main | BLE | BTN | Logic | States | Screens | Render | DB | Prefs | CLK | HW | Meta |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **main** | · | 12 | 31 | 10 | 30 | 5 |  | 6 | 4 | 2 | 8 | 4 |
+| **main** | · | 12 | 31 | 10 | 30 | 5 |  | 7 | 4 | 2 | 8 | 4 |
 | **BLE** |  | · |  | 30 | 45 | 12 |  |  | 35 | 7 |  | 3 |
 | **BTN** |  | 28 | · |  |  |  |  |  |  |  |  |  |
 | **Logic** |  | 35 |  | · | 185 | 39 | 9 | 23 | 70 |  |  |  |
-| **States** |  | 11 |  | 135 | · | 1061 | 248 | 946 | 377 | 173 | 17 |  |
+| **States** |  | 11 |  | 135 | · | 1061 | 248 | 946 | 383 | 173 | 17 |  |
 | **Screens** |  |  |  |  |  | · | 723 | 42 | 120 |  | 12 | 4 |
 | **Render** |  |  |  |  |  |  | · |  |  |  | 28 |  |
-| **DB** |  |  |  |  |  |  |  | · | 255 |  |  |  |
+| **DB** |  |  |  |  |  |  |  | · | 264 |  |  |  |
 | **Prefs** |  |  |  |  |  |  |  |  | · |  |  |  |
 | **CLK** |  |  |  |  |  |  |  | 17 |  | · |  |  |
 | **HW** |  | inc | 4 |  |  |  |  |  |  | 4 | · | 4 |
@@ -1365,13 +1367,13 @@ includes שמביאות יחידה שאין אליה הפניה ישירה, אל
 | EdotState |  | 3 | 15 | 14 |  | 21 (21) | 17 |  |  |
 | MinhagState |  | 29 | 105 | 136 | 14 | 293 (78) | 48 |  |  |
 | ShitaState |  | 2 | 5 | 2 |  | 13 (1) | 6 |  |  |
-| OfekState |  | 4 | 65 | 60 | 10 | 73 (25) | 58 |  | 2 |
+| OfekState |  | 4 | 65 | 60 | 10 | 73 (25) | 64 |  | 2 |
 | SetClockState |  | 4 | 75 | 87 | 8 | 36 (29) | 31 | 81 |  |
 | ConfigState | 4 | 2 | 36 | 57 | 2 | 40 (40) | 9 |  |  |
 | SetInputText | 6 | 31 | 43 | 35 | 41 | 11 (11) | 6 |  |  |
 | SetTochenInfoState |  | 6 | 35 | 42 | 16 | 42 (42) | 48 |  |  |
 | SetTochenTimeState |  | 5 | 61 | 30 | 4 | 63 (63) | 53 |  |  |
-| **סה"כ (בלי intra)** | 11 | 135 |  | 1061 | 248 | 946 (422) | 377 | 173 | 17 |
+| **סה"כ (בלי intra)** | 11 | 135 |  | 1061 | 248 | 946 (422) | 383 | 173 | 17 |
 
 <!-- generated:a2:end -->
 
@@ -1413,7 +1415,7 @@ includes שמביאות יחידה שאין אליה הפניה ישירה, אל
 
 | יחידה | יעדים |
 | --- | --- |
-| main | BTN 31, States 30, BLE 12, Logic 10, HW 8, DB 6, Screens 5, Prefs 4, Metadata 4, CLK 2 |
+| main | BTN 31, States 30, BLE 12, Logic 10, HW 8, DB 7, Screens 5, Prefs 4, Metadata 4, CLK 2 |
 | Logic | States 185, Prefs 70, Screens 39, BLE 35, DB 23, Render 9 |
 | Hardware.h | BTN 4, CLK 4, Metadata 4, (include BLE) |
 | Display | — |
@@ -1436,7 +1438,7 @@ includes שמביאות יחידה שאין אליה הפניה ישירה, אל
 | CLK/ClockDS3231, CLK/ClockRV3028 | (CLK: ClockDriver 1 כל אחת) |
 | DB/DayInfo | Prefs 52, (DB 302) |
 | DB/Shita | Prefs 163, (DB 407) |
-| DB/Place | Prefs 32, (DB: DataBase 102) |
+| DB/Place | Prefs 41, (DB: DataBase 102) |
 | DB/DB | Prefs 3, (DB 14) |
 | DB/Sun | (DB 34) |
 | DB/Zman | Prefs 5 |

@@ -103,7 +103,7 @@ M(סוג) = הודעה. "בלבד" = כתיבה בלי שום החלה. הסדר
 | העדפה | עורך בתפריט | מה קורה היום |
 |---|---|---|
 | `bt` | `SetBTState::okAction` | W, `bleApplyState(on/off)`, M(DATA). מ-BLE: נכנס לתוקף באתחול (חריג מכוון, `preferences.md` 6.6) |
-| `forceWrite` | אין | אין קורא |
+| `forceWrite` | אין | אין קורא (מ-7.11, Sync 8: `migratePlaceFields` באתחול, גרסת הנתונים) |
 | `textInput1` … `textInput50` | `SetInputText` (עורך הטקסט); מ-BLE דרך `TEXT_OP_*` | `numOfValidTexts`, `stateIndexNameSet`, `flagNameSetChanged` (`preferences.md` 6.1). ב-JC4020 הכתיבה ב-BLE חסומה (F3) |
 
 ### 1.8 העדפות בלי שימוש בדגם
@@ -229,4 +229,5 @@ struct PrefHandlerTable { const PrefHandler *rows; uint8_t count; };
   ושכבת BLE אחידה (BLE קורא רק ל-`write`).
 - **לא חוסם:** פיצול ה-NVS (השורה מצביעה להעדפה, וההעדפה מחזיקה את ה-`prefs` שלה), והאבחון (ה-logger יחליף את
   ההדפסות של המדידה).
-- **צריך החלטה לפני P10 ב-JC6432, או לפני כל צעד שמוסיף קריאות ל-`configStates`:** F29.
+- **צריך החלטה לפני P10 ב-JC6432, או לפני כל צעד שמוסיף קריאות ל-`configStates`:** F29. (תוקן בפרודקשן 7.11,
+  Sync 8: האזורים לא מוקצים מחדש. הניקוי של המסך ב-`setScreen` נשאר.)

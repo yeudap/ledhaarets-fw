@@ -215,6 +215,74 @@ image.
 5. `tools/flash_check.py` as a filter: before → after, `manual` only in the functions of step 3; and
    production vs repo (reference: production's `src/Preferences/UserPreferences.h`) for the previous
    pair and for the new pair, both with `manual` 0. A new category stops.
+   Since 2b.1–2b.2 the production vs repo pairs are not `manual` 0 (the apply moved from the editors and
+   `CoreService` to `Logic` and the registry). From Sync 8: the new pair's `manual` list is a subset of
+   the previous pair's; a function that appears only in the new pair stops. For before → after the
+   reference is the tree's `src/Preferences/` directory (layer objects), not a single header.
 6. The fixed criterion: `prefs_contract.py check` (also with the `.cpp` files in reverse order),
    `count_prefs.py` sums unchanged (shifts between keys only as the fix explains), `count_deps.py
    --compare`, `gen_deps_doc.py check`, contract strings, `git ls-files --eol`.
+
+Adapted code (from Sync 8): where production changes code that 2b moved elsewhere (for example
+`SetOfekState::printUpdateSucc` → the registered `ofekDerive`), the same change goes into the repo's
+form; those functions are listed in the sync as declared exceptions to step 3, and their behavior is
+checked by `tools/prefs_write_test.py` (function bodies equal to the tool's copies, run on the real
+registry).
+
+## Sync 8: production v7.11
+
+| Model  | Tag     | Commit                                     | Repo commit |
+|--------|---------|--------------------------------------------|-------------|
+| JC6416 | `v7.11` | `bb6ecee6ac3ab0370ef6b680f9c0a95f83e45957` | `585c753`   |
+| JC4020 | `v7.11` | `85f7e4572ff671bbd50ef37afc771337865ff933` | `3a599e5`   |
+| JC6432 | `v7.11` | `b8dde209ac9b46b69b94bf3c89b36d5a92fff24d` | `bb8b706`   |
+
+`v7.11^{commit}` = `main` = `origin/main` in all three production repos (`git ls-remote`). The tag was
+moved once before the push (amend: F34, `migratePlaceFields()` before `initPlace()`); the commits above
+are the moved tag. Method: patch (`git diff v7.10..v7.11`), applied with the editor tool on top of
+2a.1–2b.2. The patch is the same in all three models apart from F29 (JC6432 `MainScreen.cpp`).
+
+Changes in v7.11 (after v7.10):
+- The place model: the place fields are the source of truth, `place` is always built from them
+  (`places[0]`), and `ofek` selects only the visible tables. `writeCityToFields` (a city writes its eight
+  fields), `migratePlaceFields` (one-time conversion, `forceWrite` = data version 1, written last),
+  called in `setup` before `initPlace`. The menu lat / long editors set `textPlace` to the default
+  (custom place). `hul = nz_hul` on every change of place (both `printUpdateSucc`). `src/DB/Place.*`,
+  `src/States/OfekState.cpp`, `src/main.cpp`, all three.
+- F29: `MainScreen::setScreen` reuses the areas (`setArea`, `yomBig`); `src/Screens/MainScreen.cpp`,
+  JC6432 only.
+- `PROJECT_VER` 7.10 → 7.11.
+
+Ported as is: `PROJECT_VER`, `Place.h` declarations, the `initPlace` block, `writeCityToFields` and
+`migratePlaceFields` (layer objects), the `setup` call, F29 (`MainScreen.cpp` equals v7.11 except the
+`PresentationPrefs` include and `presentationPrefs.dateFormat`, as before). Adapted to 2b.2 (declared
+exceptions): the `printUpdateSucc` changes go into `ofekDerive` (a city calls `writeCityToFields`,
+setValue only; `hul = nz_hul` in both branches); `SetLon/SetLatCustomState::menuAction` write `textPlace`
+through `UserPreferences::write` before `writeAndApply(ofek, 0)`. Not reproduced (cosmetic): the
+tab-only line after `place = &places[0]` (the editor tool cannot write a whitespace-only line) and the
+missing final newline of production's `OfekState.cpp` (it ends with `SetCustomState::printUpdateSucc`,
+which the repo no longer has).
+
+Result (procedure above; `SOURCE_DATE_EPOCH=1763337600`):
+
+| Model  | firmware.bin before → after (production) | RAM before → after (production) |
+|--------|------------------------------------------|---------------------------------|
+| JC6416 | 2,059,280 → 2,060,624, +1,344 (+1,040)    | 59,148 → 59,148 (0)             |
+| JC4020 | 2,053,904 → 2,055,264, +1,360 (+1,088)    | 59,180 → 59,180 (0)             |
+| JC6432 | 2,070,688 → 2,070,848, +160 (−64)          | 59,908 → 59,916, +8 (+8)        |
+
+- Objects: the same objects change on both sides (`Place.cpp.o`, `OfekState.cpp.o`, `main.cpp.o`, the
+  `SWversion` string; JC6432 also `MainScreen.cpp.o`). `MainScreen::Big`, `setArea`, the Big literals
+  and `MatrixPanel_I2S_DMA::transform` are identical to v7.11; `Small` differs only in the `dateFormat`
+  access, as before the sync. `initPlace` literals equal v7.11 except preference objects;
+  `writeCityToFields` / `migratePlaceFields` differ only in preference addressing.
+- `flash_check.py` before → after: `manual` only in the functions above (`menuAction` ×2, `ofekDerive`,
+  `setup`; JC6432 `Big` / `Small`); `initPlace` `same-effects`. Production vs repo: `manual` 16 for
+  v7.10 / before and 15 for v7.11 / after, a subset (`initPlace` left `manual`).
+- `nm -S`: `writeCityToFields`, `migratePlaceFields` (JC6432 also `setArea`, `yomBig`) new on both
+  sides; the size difference against production comes from the adapted functions and two template
+  instances (`UserPref<double>::setValue`, `UserPreferences::write<String>`).
+- `prefs_write_test.py` 72 / 72 in all three; `prefs_contract.py check` OK (also reversed);
+  `count_prefs.py` +13 per model (the place fields, `forceWrite`, `textPlace`, `ofek`); `count_deps.py`
+  weights only; `gen_deps_doc.py check` OK after `write`; contract strings unchanged; edited files
+  `w/crlf`.
