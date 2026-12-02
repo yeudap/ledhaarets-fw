@@ -42,6 +42,7 @@ void setup()
   display->setBrightness8(displayPrefs.brightness);
   validate_rtc();
   validate_time();
+  migratePlaceFields();
   initPlace();
   bl.init();
   if (okButton.isPushed())

@@ -121,7 +121,15 @@ void initPlace()
         idx = dataPrefs.place.ofek.getDefault(); 
 		dataPrefs.place.ofek= idx;
     }
-    place = &places[idx];
+    // Place model (7.11): place is always built from the fields; ofek selects only
+    // the visible sunrise/sunset tables (0 = astronomical computation)
+    if (idx != 0)
+    {
+        places[0].orHachaim = places[idx].orHachaim;
+        places[0].kiseRahamim = places[idx].kiseRahamim;
+        places[0].luchotChai = places[idx].luchotChai;
+    }
+    place = &places[0];
 
     // Serial.println("initPlace: ");
     // Serial.print("dataPrefs.place.nz_long: ");
@@ -147,6 +155,36 @@ void initPlace()
     latFrac = (val-latInt)*100;
 }
 
+// Place model (7.11): a city from the list writes its data into the place fields,
+// which are the source of truth; initPlace builds place from them.
+void writeCityToFields(uint8_t idx)
+{
+    const Place& city = places[idx];
+    dataPrefs.place.nz_lat = city.latitude;
+    dataPrefs.place.nz_long = city.longitude;
+    dataPrefs.place.nz_height = (int16_t)city.height;
+    dataPrefs.place.timezone = (int8_t)city.timezone;
+    dataPrefs.place.nz_hul = (uint8_t)(city.hul ? 1 : 0);
+    dataPrefs.place.homa = (uint8_t)(city.homa ? 1 : 0);
+    dataPrefs.zmanim.nerot = (uint8_t)city.nerot;
+    dataPrefs.place.textPlace = String(city.name);
+}
+
+// One-time conversion to the place model (7.11). forceWrite holds the number of the
+// last conversion done (0 = none). Safe to run again: forceWrite is written last.
+void migratePlaceFields()
+{
+    if (userPreferences.forceWrite >= 1) return;
+    uint8_t idx = dataPrefs.place.ofek;
+    if (idx >= sizeof(places) / sizeof(places[0]))
+    {
+        idx = dataPrefs.place.ofek.getDefault();
+        dataPrefs.place.ofek = idx;
+    }
+    if (idx != 0) writeCityToFields(idx);
+    userPreferences.forceWrite = 1;
+}
+
 double Place::getTimezone()
 {
     if (this->kaiz) { return this->timezone+1; }
@@ -159,16 +197,15 @@ static bool ofekInRange(const uint8_t &value)
     return value < numOfOfeks;
 }
 
-// ofek derivation (2b.2, moved from SetOfekState::printUpdateSucc): a city sets nerot, homa, nz_hul and hul.
-// ofek 0 (custom place) derives nothing; the coordinate editors write it themselves.
+// ofek derivation (2b.2, moved from SetOfekState::printUpdateSucc; place model, production 7.11, Sync 8):
+// a city writes all the place fields (writeCityToFields); entry 0 (custom place) keeps them.
+// hul follows nz_hul on every change of place, also for ofek 0.
 static PrefFeedback ofekDerive()
 {
     uint8_t idx = dataPrefs.place.ofek;
+    if (idx != 0) { writeCityToFields(idx); }
+    dataPrefs.minhagim.hul = dataPrefs.place.nz_hul.getValue();
     if (idx == 0) { return PF_CUSTOM_PLACE; }
-    dataPrefs.zmanim.nerot= places[idx].nerot;
-    dataPrefs.place.homa= places[idx].homa;
-    if(places[idx].hul) { dataPrefs.place.nz_hul= 1; dataPrefs.minhagim.hul = 1; }
-    if(!places[idx].hul) { dataPrefs.place.nz_hul= 0;  dataPrefs.minhagim.hul = 0; }
     return PF_ZMANIM;
 }
 
