@@ -239,7 +239,21 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
       `w/crlf` (tools `w/lf`, as before).
   - **Closed:** F29 (removed from Findings), P15 (done), "The place model" (done in 7.11). F28, fixed in the
     repo in 2b.2, is now fixed in production as well.
-  - **Clock test:** pending (owner).
+  - **Owner's decisions after the sync (2.12.2026):** the new `flash_check.py` criterion for production vs
+    repo (the new pair's `manual` list a subset of the previous pair's, no new function; `baseline.md`,
+    procedure step 5) approved; the two cosmetic deviations not reproduced accepted; the order fix in
+    `prefs_write_test.py` (`timezone` set before "apply not always, same") accepted.
+  - **City count:** `places[]` has 95 entries (entry 0 and 94 cities) in all three models and in
+    production; `ofek` 0..94, as in `ofekDef`. The "107" in the 7.11 plan was a counting error. A range
+    derived from the array: P17.
+  - **Clock test** (owner, 2.12.2026, all three models): passed.
+    - Upgrade of a clock on a city: the fields and `forceWrite` = 1, times correct from the first boot.
+    - A city from the menu, and from the app (list and map): the clock holds the city's data.
+    - Height edit with a city: the times change; `ofek`, the name and `hul` unchanged.
+    - Latitude edit: `ofek` = 0, the name "custom", `hul` = `nz_hul`.
+    - Entry 0: fields and name kept. A custom place from the app: its fields and name kept.
+    - Reset of the preferences: Tel Aviv in the fields, `forceWrite` = 1.
+    - JC6432: screen toggle and font change, the display correct in both layouts (F29).
 
 ### Stage 2a — per-layer preference structs
 
@@ -2356,6 +2370,26 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   The implementation step must answer this. How is not decided.
 - **Impact:** none on stored values; fewer NVS writes; a cancel also restores what the preview changed
   (today it does not in the font editor, F31).
+
+### P17 — The draft range of `ofek` is a fixed number, not the size of `places[]` (Sync 8)
+
+- **Now:** `places[]` (`src/DB/Place.cpp`) has 95 entries in all three models and in production 7.11:
+  entry 0 (`Place()`, the custom place) and 94 cities, so `ofek` is 0..94. The draft range in `ofekDef`
+  (`src/Preferences/DataPrefs.cpp`, `PR_MIN_MAX, 0, 94`) matches. The BLE check `ofekInRange` uses
+  `numOfOfeks` (counted from the array in `initPlace`), so today the draft range is not enforced. The
+  7.11 plan said "107 cities"; that was a counting error in the plan only, not in the repo or its docs.
+- **Why:** the 94 is written by hand. When a city is added to `places[]` and the range is not updated,
+  the city is valid for `ofekInRange` but outside the table range; once 2b.3 enforces the table ranges,
+  it would be rejected. A removed city leaves a range that allows an index past the array. Today only
+  `prefs_write_test.py` catches the first case (the last index must be within the range of `ofek`), and
+  only when it is run.
+- **Suggested:** with 2b.3, one compile-time count of the cities shared by `Place.cpp` and
+  `DataPrefs.cpp` (for example a `constexpr` in `Place.h` used as the maximum of `ofekDef`, and a
+  `static_assert` in `Place.cpp` that it equals `sizeof(places) / sizeof(places[0]) - 1`), so a change
+  of the array without the range does not build. Until then, `prefs_write_test.py` could require the
+  maximum to equal the last index exactly (today it checks only that it is within the range).
+- **Impact:** none on field clocks, the app or the contract while the value stays 94 (the range is not a
+  BLE or NVS contract); a firmware change, for the owner's decision.
 
 ## Findings
 
