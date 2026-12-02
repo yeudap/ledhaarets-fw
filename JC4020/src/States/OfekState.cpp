@@ -281,6 +281,7 @@ void SetLonCustomState::menuAction()
         lon *= lonPre;
         // write through the registry, then ofek = 0 with its apply (custom place; initPlace after the writes, F28)
         UserPreferences::write(dataPrefs.place.nz_long, lon);
+        UserPreferences::write(dataPrefs.place.textPlace, dataPrefs.place.textPlace.getDefault());   // place model (7.11): a coordinate edit in the menu makes the place custom
         UserPreferences::writeAndApply(dataPrefs.place.ofek, 0, PO_MENU);
     }
     this->changed=false;
@@ -413,6 +414,7 @@ void SetLatCustomState::menuAction()
         lat *= latPre;
         // write through the registry, then ofek = 0 with its apply (custom place; initPlace after the writes, F28)
         UserPreferences::write(dataPrefs.place.nz_lat, lat);
+        UserPreferences::write(dataPrefs.place.textPlace, dataPrefs.place.textPlace.getDefault());   // place model (7.11): a coordinate edit in the menu makes the place custom
         UserPreferences::writeAndApply(dataPrefs.place.ofek, 0, PO_MENU);
     }
     this->changed=false;

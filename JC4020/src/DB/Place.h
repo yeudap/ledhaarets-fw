@@ -150,6 +150,8 @@ public:
 };
 
 void initPlace();
+void writeCityToFields(uint8_t idx);
+void migratePlaceFields();
 // registers the ofek check (2b.1), derivation and apply classes (2b.2) in the preference registry;
 // called from setup, before initBluetooth
 void registerPlacePrefs();
