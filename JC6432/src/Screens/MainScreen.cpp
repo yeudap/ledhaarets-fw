@@ -2,7 +2,15 @@
 #include <pgmspace.h>
 #include "Preferences/PresentationPrefs.h"
 
-MainScreen::MainScreen() 
+// F29: setScreen runs on every configStates and font change; reuse the areas instead of allocating new ones
+static void setArea(Area*& area, int16_t x, int16_t y, int16_t w, int16_t h, uint16_t bg)
+{
+    if (area == nullptr) { area = new Area(x, y, w, h, bg); }
+    else { *area = Area(x, y, w, h, bg); }
+}
+static Area* yomBig = nullptr;   // in Small, yom points to another area, so Big keeps its own
+
+MainScreen::MainScreen()
 {
     numOfMainScreens = 2;
 }
@@ -28,7 +36,7 @@ void MainScreen::Small()
 {
     // iluy
     uint8_t h_iluy = 18;
-    iluyNishmat = new Area(0, 0, 256, 19, BLACK);
+    setArea(iluyNishmat, 0, 0, 256, 19, BLACK);
 
     // clock
     // x0 = 11;
@@ -49,7 +57,7 @@ void MainScreen::Small()
     // Serial.print("clkOffset: ");
     // Serial.println(clkOffset);
     uint8_t h_clock = 38;
-    uint8_t clk_y = 18; 
+    uint8_t clk_y = 18;
     y = clk_y+4;
     x0 = clkOffset+4;
     dw = digitWidth;
@@ -62,19 +70,19 @@ void MainScreen::Small()
     // Serial.println(dw);
     // Serial.print("nw: ");
     // Serial.println(nw);
-    hour = new Area(clkOffset, clk_y, digitPlace, h_clock, BLACK);
-    nekudotaim1 = new Area(clkOffset+digitPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
-    minute = new Area(clkOffset+digitPlace+nekudotaimPlace, clk_y, digitPlace, h_clock, BLACK);
-    nekudotaim2 = new Area(clkOffset+2*digitPlace+nekudotaimPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
-    second1 = new Area(clkOffset+digitPlace+nekudotaimPlace+digitPlace+nekudotaimPlace, clk_y, digitPlace/2, h_clock, BLACK);
-    second2 = new Area(clkOffset+2*digitPlace+2*nekudotaimPlace+digitPlace/2, clk_y, digitPlace/2, h_clock, BLACK);
-    clockAll = new Area(clkOffset, y-1, clkPlace, h_clock+3, BLACK);
+    setArea(hour, clkOffset, clk_y, digitPlace, h_clock, BLACK);
+    setArea(nekudotaim1, clkOffset+digitPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
+    setArea(minute, clkOffset+digitPlace+nekudotaimPlace, clk_y, digitPlace, h_clock, BLACK);
+    setArea(nekudotaim2, clkOffset+2*digitPlace+nekudotaimPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
+    setArea(second1, clkOffset+digitPlace+nekudotaimPlace+digitPlace+nekudotaimPlace, clk_y, digitPlace/2, h_clock, BLACK);
+    setArea(second2, clkOffset+2*digitPlace+2*nekudotaimPlace+digitPlace/2, clk_y, digitPlace/2, h_clock, BLACK);
+    setArea(clockAll, clkOffset, y-1, clkPlace, h_clock+3, BLACK);
 
     // date
     uint8_t x_date_yom = clkPlace;
     if (clkPlace<180) x_date_yom = 180;
-    loaziDate = new Area(x_date_yom, 19, 256-x_date_yom, 19, BLACK);
-    ivriDate = new Area(x_date_yom, 20+19, 256-x_date_yom, 19, BLACK);
+    setArea(loaziDate, x_date_yom, 19, 256-x_date_yom, 19, BLACK);
+    setArea(ivriDate, x_date_yom, 20+19, 256-x_date_yom, 19, BLACK);
 
     // info
     uint8_t h_info = 18;
@@ -83,32 +91,32 @@ void MainScreen::Small()
     uint8_t w_zman = 180;
     uint8_t w_parasha = 256-w_zman;
 
-    middleTitleAll = new Area(0, y_zmanUp-1, 255, h_info+1, BLACK);
-    middleValueAll = new Area(0, y_zmanDown-1, 255, h_info+1, BLACK);
-    parashaTitle = new Area(w_zman, y_zmanUp, w_parasha, h_info, BLACK);
-    parashaValue = new Area(w_zman, y_zmanDown, w_parasha, h_info, BLACK);
-    parashaAll = new Area(w_zman, y_zmanUp, w_parasha, h_info*2, BLACK);
+    setArea(middleTitleAll, 0, y_zmanUp-1, 255, h_info+1, BLACK);
+    setArea(middleValueAll, 0, y_zmanDown-1, 255, h_info+1, BLACK);
+    setArea(parashaTitle, w_zman, y_zmanUp, w_parasha, h_info, BLACK);
+    setArea(parashaValue, w_zman, y_zmanDown, w_parasha, h_info, BLACK);
+    setArea(parashaAll, w_zman, y_zmanUp, w_parasha, h_info*2, BLACK);
 
     if(presentationPrefs.dateFormat != 8) yom = parashaTitle; // יש לועזי
     else yom = loaziDate;
 
-    zmanAll = new Area(0, y_zmanUp, w_zman, h_info*2, BLACK);
-    zmanUp = new Area(0, y_zmanUp, w_zman, h_info, BLACK);
-    zmanDown = new Area(0, y_zmanDown, w_zman, h_info, BLACK);
-    
+    setArea(zmanAll, 0, y_zmanUp, w_zman, h_info*2, BLACK);
+    setArea(zmanUp, 0, y_zmanUp, w_zman, h_info, BLACK);
+    setArea(zmanDown, 0, y_zmanDown, w_zman, h_info, BLACK);
+
     // infoAll = new Area(0, y_info-1, 256, h_info+1, BLACK);
     // infoRight = new Area(128, y_info, 128, h_info, BLACK);
     // infoLeft = new Area(0, y_info, 128, h_info, BLACK);
     // info2 = new Area(0, 110, 256, 19, BLACK);
 
     uint8_t w_time = 60;
-    zmanRightUp =    new Area(w_time*2, y_zmanUp, w_time, h_info, BLACK);
-    zmanRightDown =  new Area(w_time*2, y_zmanDown, w_time, h_info, BLACK);
-    zmanMiddle =     new Area(w_time, y_zmanUp+h_info/2, w_time, h_info, BLACK);
-    zmanMiddleUp =   new Area(w_time, y_zmanUp, w_time, h_info, BLACK);
-    zmanMiddleDown = new Area(w_time, y_zmanDown, w_time, h_info, BLACK);
-    zmanLeftUp =     new Area(0, y_zmanUp, w_time, h_info, BLACK);
-    zmanLeftDown =   new Area(0, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanRightUp,    w_time*2, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanRightDown,  w_time*2, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanMiddle,     w_time, y_zmanUp+h_info/2, w_time, h_info, BLACK);
+    setArea(zmanMiddleUp,   w_time, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanMiddleDown, w_time, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanLeftUp,     0, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanLeftDown,   0, y_zmanDown, w_time, h_info, BLACK);
 
     uint8_t y_infoUp = 92;
     uint8_t y_infoDown = y_infoUp+h_info;
@@ -119,43 +127,43 @@ void MainScreen::Small()
     uint8_t widthMiddle = 86;
     uint8_t widthRight = 85;
 
-    zmanInfoRightUp = new Area(xBegin+widthLeft+widthMiddle, y_infoUp, widthRight, h_info, BLACK);
-    zmanInfoRightDown = new Area(xBegin+widthLeft+widthMiddle, y_infoDown, widthRight, h_info, BLACK);
-    zmanInfoMiddleUp = new Area(xBegin+widthLeft, y_infoUp, widthMiddle, h_info, BLACK);
-    zmanInfoMiddleDown = new Area(xBegin+widthLeft, y_infoDown, widthMiddle, h_info, BLACK);
-    zmanInfoLeftUp = new Area(xBegin, y_infoUp, widthLeft, h_info, BLACK);
-    zmanInfoLeftDown = new Area(xBegin, y_infoDown, widthLeft, h_info, BLACK);
+    setArea(zmanInfoRightUp, xBegin+widthLeft+widthMiddle, y_infoUp, widthRight, h_info, BLACK);
+    setArea(zmanInfoRightDown, xBegin+widthLeft+widthMiddle, y_infoDown, widthRight, h_info, BLACK);
+    setArea(zmanInfoMiddleUp, xBegin+widthLeft, y_infoUp, widthMiddle, h_info, BLACK);
+    setArea(zmanInfoMiddleDown, xBegin+widthLeft, y_infoDown, widthMiddle, h_info, BLACK);
+    setArea(zmanInfoLeftUp, xBegin, y_infoUp, widthLeft, h_info, BLACK);
+    setArea(zmanInfoLeftDown, xBegin, y_infoDown, widthLeft, h_info, BLACK);
 
     uint8_t widthLeftS = 85;
     uint8_t widthMiddleS = 86;
     uint8_t widthRightS = 85;
-    zmanRightUpS = new Area(xBegin+widthLeftS+widthMiddleS, y_infoUp, widthRightS, h_info, BLACK);
-    zmanRightDownS = new Area(xBegin+widthLeftS+widthMiddleS, y_infoDown, widthRightS, h_info, BLACK);
-    zmanMiddleUpS = new Area(xBegin+widthLeftS, y_infoUp, widthMiddleS, h_info, BLACK);
-    zmanMiddleDownS = new Area(xBegin+widthLeftS, y_infoDown, widthMiddleS, h_info, BLACK);
-    zmanLeftUpS = new Area(xBegin, y_infoUp, widthLeftS, h_info, BLACK);
-    zmanLeftDownS = new Area(xBegin, y_infoDown, widthLeftS, h_info, BLACK);
+    setArea(zmanRightUpS, xBegin+widthLeftS+widthMiddleS, y_infoUp, widthRightS, h_info, BLACK);
+    setArea(zmanRightDownS, xBegin+widthLeftS+widthMiddleS, y_infoDown, widthRightS, h_info, BLACK);
+    setArea(zmanMiddleUpS, xBegin+widthLeftS, y_infoUp, widthMiddleS, h_info, BLACK);
+    setArea(zmanMiddleDownS, xBegin+widthLeftS, y_infoDown, widthMiddleS, h_info, BLACK);
+    setArea(zmanLeftUpS, xBegin, y_infoUp, widthLeftS, h_info, BLACK);
+    setArea(zmanLeftDownS, xBegin, y_infoDown, widthLeftS, h_info, BLACK);
 
-    infoAll = new Area(xBegin, y_infoUp, widthAll, h_info*2, BLACK);
-    infoUp = new Area(xBegin, y_infoUp, widthAll, h_info, BLACK);
-    infoDown = new Area(xBegin, y_infoDown, widthAll, h_info, BLACK);
-    infoCenter = new Area(xBegin, y_infoUp+h_info/2, widthAll, h_info, BLACK);
+    setArea(infoAll, xBegin, y_infoUp, widthAll, h_info*2, BLACK);
+    setArea(infoUp, xBegin, y_infoUp, widthAll, h_info, BLACK);
+    setArea(infoDown, xBegin, y_infoDown, widthAll, h_info, BLACK);
+    setArea(infoCenter, xBegin, y_infoUp+h_info/2, widthAll, h_info, BLACK);
 
     uint8_t widthHalf = widthAll/2;
-    infoUpHalfRight = new Area(xBegin+widthHalf, y_infoUp, widthHalf, h_info, BLACK);
-    infoUpHalfLeft = new Area(xBegin, y_infoUp, widthHalf, h_info, BLACK);
-    infoDownHalfRight = new Area(xBegin+widthHalf, y_infoDown, widthHalf, h_info, BLACK);
-    infoDownHalfLeft = new Area(xBegin, y_infoDown, widthHalf, h_info, BLACK);
+    setArea(infoUpHalfRight, xBegin+widthHalf, y_infoUp, widthHalf, h_info, BLACK);
+    setArea(infoUpHalfLeft, xBegin, y_infoUp, widthHalf, h_info, BLACK);
+    setArea(infoDownHalfRight, xBegin+widthHalf, y_infoDown, widthHalf, h_info, BLACK);
+    setArea(infoDownHalfLeft, xBegin, y_infoDown, widthHalf, h_info, BLACK);
 
     uint8_t widthShort = 50;
     uint8_t widthHalfS = (widthAll-widthShort)/2;
-    infoAllS = new Area(xBegin+widthShort, y_infoUp, widthAll-widthShort, h_info*2, BLACK);
-    infoUpS = new Area(xBegin+widthShort, y_infoUp, widthAll-widthShort, h_info, BLACK);
-    infoDownS = new Area(xBegin+widthShort, y_infoDown, widthAll-widthShort, h_info, BLACK);
-    infoUpHalfRightS = new Area(xBegin+widthShort+widthHalfS, y_infoUp, widthHalfS, h_info, BLACK);
-    infoUpHalfLeftS = new Area(xBegin+widthShort, y_infoUp, widthHalfS, h_info, BLACK);
-    infoShortUpLeft = new Area(xBegin, y_infoUp, widthShort, h_info, BLACK);
-    infoShortDownLeft = new Area(xBegin, y_infoDown, widthShort, h_info, BLACK);
+    setArea(infoAllS, xBegin+widthShort, y_infoUp, widthAll-widthShort, h_info*2, BLACK);
+    setArea(infoUpS, xBegin+widthShort, y_infoUp, widthAll-widthShort, h_info, BLACK);
+    setArea(infoDownS, xBegin+widthShort, y_infoDown, widthAll-widthShort, h_info, BLACK);
+    setArea(infoUpHalfRightS, xBegin+widthShort+widthHalfS, y_infoUp, widthHalfS, h_info, BLACK);
+    setArea(infoUpHalfLeftS, xBegin+widthShort, y_infoUp, widthHalfS, h_info, BLACK);
+    setArea(infoShortUpLeft, xBegin, y_infoUp, widthShort, h_info, BLACK);
+    setArea(infoShortDownLeft, xBegin, y_infoDown, widthShort, h_info, BLACK);
 
 }
 void MainScreen::Big()
@@ -166,17 +174,17 @@ void MainScreen::Big()
     // nw = 59;
     // iluy
     uint8_t h_iluy = 18;
-    iluyNishmat = new Area(0, 110, 255, h_iluy, BLACK);
+    setArea(iluyNishmat, 0, 110, 255, h_iluy, BLACK);
 
     // date
     uint8_t h_date = 18;
     uint8_t w_yom = 70;
     uint8_t w_loazi = 66;
     uint8_t w_ivri = 256-w_loazi-w_yom;
-    upAll = new Area(0, 0, 255, h_date, BLACK);
-    yom = new Area(w_loazi+w_ivri, 0, w_yom, h_date, BLACK);
-    ivriDate = new Area(w_loazi, 0, w_ivri, h_date, BLACK);
-    loaziDate = new Area(0, 0, w_loazi, h_date, BLACK);
+    setArea(upAll, 0, 0, 255, h_date, BLACK);
+    setArea(yomBig, w_loazi+w_ivri, 0, w_yom, h_date, BLACK); yom = yomBig;   // F29: not setArea(yom, ...) - after Small, yom may point to parashaTitle or loaziDate
+    setArea(ivriDate, w_loazi, 0, w_ivri, h_date, BLACK);
+    setArea(loaziDate, 0, 0, w_loazi, h_date, BLACK);
 
     // clock
     uint8_t digitWidth = pgm_read_byte(&clockFont->glyph['8' - clockFont->first].xAdvance);
@@ -189,7 +197,7 @@ void MainScreen::Big()
     // Serial.println(nekudotaimPlace);
     uint8_t clkOffset = (256-(3*digitPlace+2*nekudotaimPlace))/2;
     uint8_t h_clock = 38;
-    uint8_t clk_y = 18; 
+    uint8_t clk_y = 18;
     y = clk_y+4;
     // Serial.print("clkOffset: ");
     // Serial.println(clkOffset);
@@ -204,13 +212,13 @@ void MainScreen::Big()
     // Serial.println(dw);
     // Serial.print("nw: ");
     // Serial.println(nw);
-    clockAll = new Area(0, y-1, 255, h_clock+3, BLACK);
-    hour = new Area(clkOffset, clk_y, digitPlace, h_clock, BLACK);
-    nekudotaim1 = new Area(clkOffset+digitPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
-    minute = new Area(clkOffset+digitPlace+nekudotaimPlace, clk_y, digitPlace, h_clock, BLACK);
-    nekudotaim2 = new Area(clkOffset+2*digitPlace+nekudotaimPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
-    second1 = new Area(clkOffset+digitPlace+nekudotaimPlace+digitPlace+nekudotaimPlace, clk_y, digitPlace/2, h_clock, BLACK);
-    second2 = new Area(clkOffset+2*digitPlace+2*nekudotaimPlace+digitPlace/2, clk_y, digitPlace/2, h_clock, BLACK);
+    setArea(clockAll, 0, y-1, 255, h_clock+3, BLACK);
+    setArea(hour, clkOffset, clk_y, digitPlace, h_clock, BLACK);
+    setArea(nekudotaim1, clkOffset+digitPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
+    setArea(minute, clkOffset+digitPlace+nekudotaimPlace, clk_y, digitPlace, h_clock, BLACK);
+    setArea(nekudotaim2, clkOffset+2*digitPlace+nekudotaimPlace, clk_y, nekudotaimPlace, h_clock, BLACK);
+    setArea(second1, clkOffset+digitPlace+nekudotaimPlace+digitPlace+nekudotaimPlace, clk_y, digitPlace/2, h_clock, BLACK);
+    setArea(second2, clkOffset+2*digitPlace+2*nekudotaimPlace+digitPlace/2, clk_y, digitPlace/2, h_clock, BLACK);
 
     // info
     uint8_t h_info = 18;
@@ -220,28 +228,28 @@ void MainScreen::Big()
     uint8_t w_parasha = 256-w_zman;
     uint8_t y_info = 92;
 
-    middleTitleAll = new Area(0, y_zmanUp-1, 255, h_info+1, BLACK);
-    middleValueAll = new Area(0, y_zmanDown-1, 255, h_info+1, BLACK);
-    parashaTitle = new Area(w_zman, y_zmanUp, w_parasha, h_info, BLACK);
-    parashaValue = new Area(w_zman, y_zmanDown, w_parasha, h_info, BLACK);
-    parashaAll = new Area(w_zman, y_zmanUp, w_parasha, h_info*2, BLACK);
-    
-    zmanAll = new Area(0, y_zmanUp, w_zman, h_info*2, BLACK);
-    zmanUp = new Area(0, y_zmanUp, w_zman, h_info, BLACK);
-    zmanDown = new Area(0, y_zmanDown, w_zman, h_info, BLACK);
-    
-    infoAll = new Area(0, y_info-1, 256, h_info+1, BLACK);
-    infoRight = new Area(128, y_info, 128, h_info, BLACK);
-    infoLeft = new Area(0, y_info, 128, h_info, BLACK);
+    setArea(middleTitleAll, 0, y_zmanUp-1, 255, h_info+1, BLACK);
+    setArea(middleValueAll, 0, y_zmanDown-1, 255, h_info+1, BLACK);
+    setArea(parashaTitle, w_zman, y_zmanUp, w_parasha, h_info, BLACK);
+    setArea(parashaValue, w_zman, y_zmanDown, w_parasha, h_info, BLACK);
+    setArea(parashaAll, w_zman, y_zmanUp, w_parasha, h_info*2, BLACK);
+
+    setArea(zmanAll, 0, y_zmanUp, w_zman, h_info*2, BLACK);
+    setArea(zmanUp, 0, y_zmanUp, w_zman, h_info, BLACK);
+    setArea(zmanDown, 0, y_zmanDown, w_zman, h_info, BLACK);
+
+    setArea(infoAll, 0, y_info-1, 256, h_info+1, BLACK);
+    setArea(infoRight, 128, y_info, 128, h_info, BLACK);
+    setArea(infoLeft, 0, y_info, 128, h_info, BLACK);
 
     uint8_t w_time = 60;
-    zmanRightUp =    new Area(w_time*2, y_zmanUp, w_time, h_info, BLACK);
-    zmanRightDown =  new Area(w_time*2, y_zmanDown, w_time, h_info, BLACK);
-    zmanMiddle =     new Area(w_time, y_zmanUp+h_info/2, w_time, h_info, BLACK);
-    zmanMiddleUp =   new Area(w_time, y_zmanUp, w_time, h_info, BLACK);
-    zmanMiddleDown = new Area(w_time, y_zmanDown, w_time, h_info, BLACK);
-    zmanLeftUp =     new Area(0, y_zmanUp, w_time, h_info, BLACK);
-    zmanLeftDown =   new Area(0, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanRightUp,    w_time*2, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanRightDown,  w_time*2, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanMiddle,     w_time, y_zmanUp+h_info/2, w_time, h_info, BLACK);
+    setArea(zmanMiddleUp,   w_time, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanMiddleDown, w_time, y_zmanDown, w_time, h_info, BLACK);
+    setArea(zmanLeftUp,     0, y_zmanUp, w_time, h_info, BLACK);
+    setArea(zmanLeftDown,   0, y_zmanDown, w_time, h_info, BLACK);
 }
 void MainScreen::update(Area* area, const char* str, Text &txt)
 {
@@ -277,21 +285,21 @@ void MainScreen::updateMinute(char* _minute)
     if(dbg) minute->addText("88", txt);
 }
 void MainScreen::updateSecond1(char* _second1)
-{   
+{
     Text txt = Text(colorMiddle, clockFont, x_offset, y_offset);
     second1->clearArea();
     if(!dbg) second1->addText(_second1, txt);
     if(dbg) second1->addText("8", txt);
 }
 void MainScreen::updateSecond2(char* _second2)
-{   
+{
     Text txt = Text(colorMiddle, clockFont, 0, y_offset);
     second2->clearArea();
     if(!dbg) second2->addText(_second2, txt);
     if(dbg) second2->addText("8", txt);
 }
 void MainScreen::updateNekudotaim(char* _nekudotaim)
-{   
+{
     uint8_t x = (nekudotaim1->width-11)/2;
     // Serial.print("nekudotaim1->width: ");
     // Serial.println(nekudotaim1->width);
