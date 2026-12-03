@@ -140,7 +140,7 @@ DOMAINS = {
     'nz_lat': (-90, 90),        # geographic
     'nz_long': (-180, 180),     # geographic
     'timezone': (-12, 14),      # the comment of timezoneDef in DataPrefs.cpp
-    'nz_height': (-200, 990),   # the menu editor (SetGovaCustomState)
+    'nz_height': (-500, 5000),  # owner's decision (3.12.2026); the menu editor still has -200..990 (P3)
     'nerot': (0, 255),          # U8
 }
 
