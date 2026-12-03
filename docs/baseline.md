@@ -286,3 +286,71 @@ Result (procedure above; `SOURCE_DATE_EPOCH=1763337600`):
   `count_prefs.py` +13 per model (the place fields, `forceWrite`, `textPlace`, `ofek`); `count_deps.py`
   weights only; `gen_deps_doc.py check` OK after `write`; contract strings unchanged; edited files
   `w/crlf`.
+
+## Sync 9: production v7.11b (JC6432)
+
+| Model  | Tag      | Commit                                     | Repo commit |
+|--------|----------|--------------------------------------------|-------------|
+| JC6416 | `v7.11b` | `bb6ecee6ac3ab0370ef6b680f9c0a95f83e45957` | — (no code change) |
+| JC4020 | `v7.11b` | `85f7e4572ff671bbd50ef37afc771337865ff933` | — (no code change) |
+| JC6432 | `v7.11b` | `c05c1479a22866d3e9ac977d533ed495c9ec0636` | `d6342b4`   |
+
+7.11 was not published; `v7.11b` is the build to be published. In JC6416 and JC4020 `v7.11`, `v7.11a` and
+`v7.11b` are the same commit (the Sync 8 commits above). In JC6432 `v7.11b` = `main` = `origin/main`
+(`git ls-remote`); `v7.11a` (`8e8ebf9e3b8d225943e8d7f8e38d8551331a7088`) exists only in the local production
+repo. JC6432 commits after `v7.11`: `8e8ebf9` (7.11a, color fix), `a35e2fe` (`colorDown` index 76 → 77),
+`c05c147` (`SetDateFormat` relinks the color list on every change). `PROJECT_VER` stays "7.11". Method: patch
+(`git diff v7.11..v7.11b`), applied with the editor tool on top of 2a.1–2b.2 and Sync 8.
+
+Changes in v7.11b (after v7.11), JC6432 only:
+- The info of the Small layout: `txtInfoUp` ← `colorUp`, `txtInfoDown` ← `colorDown` (were `RED` / `WHITE`).
+  Big: `colorUp` still colors the info; the countdown to netz stays `colorUp` in both layouts.
+- New preference `colorDown`: index 77, default 6, NVS `clk` / `colorDown` U8, last in the load order.
+- The color menu list is linked per `screen` and `dateFormat` (`Logic::initColorStates`, called by
+  `initStates`, the layout switch in `MainState::upAction` / `downAction`, and `SetDateFormat::okAction`);
+  entry at Middle. Frames: Up on `infoUp` (Small) / `infoAll` (Big), Down on `infoDown`. New classes
+  `ColorDownLine` / `SetColorDownLine`.
+- `MainState::initInfoSetFuncList1`: the two overwritten sets fixed (indexes 0–29, `numOfInfoSets` 30).
+
+Ported as is, with the repo's names (`displayPrefs`, `presentationPrefs.layout.screen`,
+`presentationPrefs.dateFormat`): `Screens.h` (identical to v7.11, takes v7.11b), `Logic.h` / `Logic.cpp`,
+`States.h`, `ColorState.cpp` (plus the `PresentationPrefs` include), `MainState.cpp`, `MainStateInfoSets1.cpp`,
+`SetClockState.cpp`. `colorDown` in the repo's form: `colorDownDef` in `DisplayPrefs.cpp` (`PR_MIN_MAX` 0..6
+like the other colors, with `static_assert`), the field in `DisplayPrefs`, `&displayPrefs.colorDown` after
+`&systemPrefs.bt` in `allPrefsArray`, `numSimplePrefs` 75 → 76. Not reproduced (cosmetic): trailing spaces on
+nine new lines of `Logic::initColorStates`, the whitespace-only lines in `initStates` and `ColorState.cpp`,
+and the missing final newline of production's `ColorState.cpp` (the editor tool cannot write trailing
+whitespace). The same tool limit stripped the trailing space of seven existing lines in the edit
+context (`ColorState.cpp` 4, `MainState.cpp` 3); by the owner's decision they were restored with a one-off
+patch (exception to the editor-tools rule), and `git diff` equals `git diff -w`. The image did not change.
+
+Result (procedure above; `SOURCE_DATE_EPOCH=1763337600`; JC6432 only):
+
+| firmware.bin before → after (production v7.11 → v7.11b) | RAM before → after (production) | Flash (pio) |
+|-----------------------------------------------------------|---------------------------------|-------------|
+| 2,070,848 → 2,071,520, +672 (2,070,080 → 2,070,784, +704) | 59,916 → 59,980, +64 (61,932 → 62,004, +72) | 2,064,273 → 2,064,945 |
+
+- Objects: the same 19 objects change on both sides; the repo adds `DisplayPrefs.cpp.o` (the definition
+  site). Production also changes the sections that address `userPreferences` (its class grew), the repo the
+  definition site and `allPrefsArray`. In production `Logic::goToMenuCommand` `.text` moves one padding byte
+  (same instructions). Production vs repo, every section: 912 differ for v7.11 / before, 926 for v7.11b /
+  after; the 14 new ones are the new or changed functions that read a preference (`initColorStates`, the
+  `ColorUpLine` / `ColorDownLine` frames, `SetColorDownLine::menuAction` / `okAction`) and the
+  `goToMenuCommand` padding byte; none disappears.
+- RAM: +12 per `UserPref` in the repo, +20 in production; the rest (52) is the two new states in `Logic`.
+- `flash_check.py` before → after: `manual` only the changed functions (`ColorUpLine::showStateScreen` /
+  `stateLoop`, `Logic::Logic`, `configStates`, `initStates`, `MainState::upAction` / `downAction` / `setText`,
+  `SetDateFormat::okAction`); `planned` `DisplayPrefs::DisplayPrefs`; 7 `same-effects` (offsets in `Logic`).
+  Production vs repo: `manual` 15 for v7.11 / before and the same 15 for v7.11b / after; no new function, no
+  new category.
+- `nm -S`: the changed symbols match production, apart from preference addressing (`displayPrefs`,
+  `allPrefsArray`, `DisplayPrefs::DisplayPrefs`, `colorDownDef` vs `userPreferences`,
+  `UserPreferences::UserPreferences`, `setup`) and size changes from linker layout (production
+  `Area::addText(int, Text&)`, repo three `SetTohenIluy*::showStateScreen` and `removeTextByIndex`).
+- Contract change (approved with the Sync 9 plan): `prefs_contract.py write JC6432`; the baseline diff is
+  only `colorDown` (77, default 6, `clk`), `[simplePrefs]` 75 → 76, `[allPrefs]` 125 → 126, and one
+  `getUChar colorDown 6` in the NVS log. `check` OK for all three, also with the `.cpp` files in reverse order.
+- `prefs_write_test.py` 72 / 72 in all three; `count_prefs.py` 948 → 962 (`colorDown` +5, `dateFormat` +4,
+  `screen` +5); `count_deps.py --compare`: new include edges `States/ColorState → Preferences/PresentationPrefs`
+  and `States/MainState → Logic`, the rest weights; `gen_deps_doc.py check` OK (JC6416, 417 edges, 7,504
+  references); other contract strings unchanged; edited files `w/crlf` (`DisplayPrefs.*` `w/lf`, F20).

@@ -254,6 +254,74 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
     - Entry 0: fields and name kept. A custom place from the app: its fields and name kept.
     - Reset of the preferences: Tel Aviv in the fields, `forceWrite` = 1.
     - JC6432: screen toggle and font change, the display correct in both layouts (F29).
+- **Production port v7.11b** (Sync 9; commit `d6342b4` JC6432, with the prefs baseline) — patch `v7.11..v7.11b`, JC6432 only, on top of
+  2a.1–2b.2 and Sync 8. Production commit JC6432 `c05c1479a22866d3e9ac977d533ed495c9ec0636` (`v7.11b` =
+  `main` = `origin/main`). JC6416 / JC4020: `v7.11b` is the Sync 8 commit, no code change. 7.11 was not
+  published; `v7.11b` is the build to be published. `PROJECT_VER` stays "7.11". Details in `docs/baseline.md`,
+  Sync 9.
+  - **Synced (7.11a, `8e8ebf9`):** the info of the Small layout in `colorUp` (title) and `colorDown` (value);
+    the new preference `colorDown`; the color menu list linked per `screen` and `dateFormat`
+    (`Logic::initColorStates`, entry at Middle); the frames of Up / Down; `ColorDownLine` /
+    `SetColorDownLine`; the two overwritten Big info sets (`display-elements-mapping.md` §7.3).
+  - **Fixed in production before the sync, from the review of the Sync 9 plan (3.12.2026), and synced:**
+    - The 7.11a index of `colorDown` was 76, the same as `bt`; `PREF_OP_SYNC` would have reported 76 for both.
+      Fixed to 77 (`a35e2fe`). No field clock had it.
+    - `SetDateFormat::okAction` relinked the color list only when the new value was 8; from 8 to another value
+      the list stayed in the "8" form until a layout switch or a reboot. Fixed: relinks on every change
+      (`c05c147`).
+    - Neither gets a Finding number.
+  - **Contract change** (approved with the plan): the new key `colorDown` (NVS `clk`, U8, default 6, BLE index
+    77), JC6432 only. `docs/contracts/prefs/JC6432.txt` rewritten (`prefs_contract.py write`); `ble.md` §8
+    updated. The app maps up to 71, so 77 has no effect on it today.
+  - **Ported as is, with the repo's names;** `colorDown` in the repo's form (`colorDownDef` in
+    `DisplayPrefs.cpp`, `PR_MIN_MAX` 0..6, after `bt` in `allPrefsArray`). Not reproduced (cosmetic): the
+    trailing spaces and whitespace-only lines of the new code, and the missing final newline of production's
+    `ColorState.cpp` (the editor tools strip trailing whitespace).
+  - **Tool limit, owner's decision (3.12.2026):** the editor tools (Edit and Write) strip trailing whitespace
+    from every line they write, so seven existing lines in the edit context lost their trailing space
+    (`ColorState.cpp` 4, `MainState.cpp` 3). They were restored with a one-off patch (a declared exception
+    to the editor-tools rule); afterwards `git diff --stat` equals `git diff -w --stat`, and the image is
+    byte-identical to the verified build. For later steps: keep lines with trailing whitespace out of the
+    edit context.
+  - **Verification** (`SOURCE_DATE_EPOCH=1763337600`; four builds at the same path: production v7.11 and
+    v7.11b from `git archive`, the repo before and after):
+
+    | Model | `firmware.bin` repo | production v7.11 → v7.11b | RAM repo (production) | Flash (pio) | Warnings |
+    |---|---|---|---|---|---|
+    | JC6432 | 2,070,848 → 2,071,520 (+672) | +704 | 59,916 → 59,980 (+64; +72) | 2,064,273 → 2,064,945 | 0 |
+
+    - Objects: the same objects change on both sides, plus the repo's definition site `DisplayPrefs.cpp.o`.
+      The other differences are preference addressing (production's `UserPreferences` class grew; in the
+      repo only `displayPrefs` and `allPrefsArray`). Production vs repo, every section: 912 differ before, 926
+      after; the 14 new ones are new or changed functions that read a preference, and one padding byte of
+      `goToMenuCommand` in production. RAM: `UserPref` 12 B in the repo, 20 B in
+      production; the two new states 52 B on both sides.
+    - `flash_check.py` before → after: `manual` only the changed functions; `planned` `DisplayPrefs::DisplayPrefs`.
+      Production vs repo: `manual` 15 for both pairs, the same list; no new function, no new category.
+    - `nm -S`: the changed symbols as in production, apart from preference addressing and linker layout.
+    - `prefs_contract.py check` OK for all three (also reversed); `prefs_write_test.py` 72 / 72;
+      `count_prefs.py` 948 → 962 (`colorDown` +5, `dateFormat` +4, `screen` +5); `count_deps.py --compare`: new
+      include edges `ColorState → PresentationPrefs`, `MainState → Logic`, otherwise weights;
+      `gen_deps_doc.py check` OK (no regeneration: the map is JC6416). UUIDs, NVS namespaces and other keys,
+      advertisement prefix unchanged. `git ls-files --eol`: edited files `w/crlf` (`DisplayPrefs.*` `w/lf`, F20).
+  - **Owner's decisions on the display mapping (3.12.2026; `display-elements-mapping.md` §7, §8):**
+    - §7.1, §7.2, §7.3: fixed in 7.11a (above).
+    - §7.6: the Gregorian date in the JC6416 rotation is info, not the same element as the Gregorian date
+      in the top line. It stays `colorBottomT`. JC4020 stays as it is.
+    - §7.7 (`showAll`, JC4020): intentional, a debug tool. Not touched.
+    - The entry of the JC6432 color list at Middle is intentional.
+    - Open: the frame of Up in JC6416 when `dateFormat` = 8 (F35).
+  - **Open decision: `colorDown` in JC6416 / JC4020** (owner, 3.12.2026): option ד of the plan. Deferred to
+    major 8 or to the "color per element" model (`display-elements-mapping.md` §6). Until then as in
+    production: JC6432 has 76 simple preferences (highest index 77), JC6416 / JC4020 75 (highest 76). The other
+    options were: an unused row in the repo only (indexes equal, but the repo differs from production and a
+    menu reset writes a new NVS key on those clocks), or an unused row in production too (a release for both
+    models).
+  - **Technical debt** (temporary, resolved in the display refactor; `roadmap.md`, "ריפקטור התצוגה"):
+    - `Logic` reads `screen` and `dateFormat` to link the color list.
+    - `ColorUpLine` and `ColorDownLine` choose the frame by `screen`.
+    - `colorUp` means "info" in JC6432 and "dates" in JC6416 / JC4020.
+  - **Clock test:** pending (JC6432).
 
 ### Stage 2a — per-layer preference structs
 
@@ -2133,6 +2201,10 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
       with the uniform table.
     - `getZriha` (`DayInfo::getZriha`, `getZriha(i)` in `MinhagState.cpp`, decisions page §9): no change.
       `ofek` still selects the tables, and `ofek` > 4 still means a city with only `luchotChai`.
+- **`colorDown` in JC6416 / JC4020 — open** (owner, 3.12.2026, Sync 9): not added, not even as an unused row.
+  Deferred to major 8 or to the "color per element" model (`display-elements-mapping.md` §6); until then the
+  tables are as in production (JC6432 76 simple preferences, JC6416 / JC4020 75). Options and reasons: the
+  Sync 9 entry ("Production ports").
 
 ## Planned for next production release
 
@@ -2401,7 +2473,9 @@ fixed in production `v7.10` and synced in Sync 7, were removed then; their text 
 (the open part of F25 is now P1, F27 and P9). F28, fixed in 2b.2, was removed then; its text is in git at
 `edaea7b` (fixed in production 7.11 as well). F29, fixed in production `v7.11` and synced in Sync 8, was
 removed then; its text is in git at `bb8b706`. F34 was found and fixed before the 7.11 release; it is
-recorded only in the Sync 8 entry ("Steps", "Production ports"). Numbers are not reused.
+recorded only in the Sync 8 entry ("Steps", "Production ports"). The two issues fixed in production before
+Sync 9 (the `colorDown` index, `SetDateFormat`) got no number; they are in the Sync 9 entry. Numbers are not
+reused.
 
 ### F3 — JC4020: TEXT write and display over BLE are disabled
 
@@ -2694,6 +2768,15 @@ scope).
 - **Also:** `pref-table-mapping.md` §1.5 said "W בלבד; נקרא בציור" for it; corrected there.
 - **Status:** open; for the owner (remove the editor, or connect it to the display).
 - **Models:** JC4020 (JC6416 and JC6432 have no editor and no reader).
+
+### F35 — JC6416: the frame of Up covers the empty Gregorian date when `dateFormat` = 8 (Sync 9)
+
+- **Where:** `ColorUpLine::showStateScreen` / `stateLoop` (`States/ColorState.cpp`) frame `loaziDate` and
+  `ivriDate`. With `dateFormat` = 8 the Gregorian date text is empty (`display-elements-mapping.md` §1.1).
+- **Effect:** in the color menu the frame of Up also covers an area that shows nothing.
+- **Desired** (owner, 3.12.2026): with `dateFormat` = 8 the frame covers only the Hebrew date.
+- **Status:** open, not done. Found in the display mapping (§4.2); JC6432 got its frames per layout in 7.11a.
+- **Models:** JC6416.
 
 ## Findings — app side (for information)
 

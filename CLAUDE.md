@@ -4,7 +4,8 @@
 
 Refactor workspace for the ESP32 firmware of the LED Haarets clocks (JC6416, JC4020, JC6432).
 **This is not production.** Production firmware lives in separate projects at
-`C:\Users\yeuda\Dev\<model>_latest` (last field release: tag `v7.11`) and is built and published only by `ledhaarets-build/build_tool.py` (`C:\Users\yeuda\myProjects\JewishClock\ledhaarets-build`). Nothing from
+`C:\Users\yeuda\Dev\<model>_latest` (latest version in the field: 7.10, tag `v7.10`; current sync base: tag
+`v7.11b`, 7.11 in preparation, not yet published) and is built and published only by `ledhaarets-build/build_tool.py` (`C:\Users\yeuda\myProjects\JewishClock\ledhaarets-build`). Nothing from
 this repo reaches the field until the user explicitly declares it the new production.
 
 Always reply to the user in Hebrew, even when the code, tool output or recent messages are
@@ -77,7 +78,7 @@ by row, on the desired behavior.
 
 **Stage 2a (closed)** — split `userPreferences` into per-layer structs. 2a.1 and 2a.2 are done
 in all three models (verification rules in `refactor-log.md`); `count_deps.py` counts access
-through the layer objects, and `dependencies.md` is generated with `tools/gen_deps_doc.py`. Production v7.11 (commit hashes in `docs/baseline.md`, Sync 8; synced with the
+through the layer objects, and `dependencies.md` is generated with `tools/gen_deps_doc.py`. Production v7.11b (commit hashes in `docs/baseline.md`, Sync 9; JC6432 only, JC6416 / JC4020 unchanged since Sync 8; synced with the
 differential verification described there, since the repo image is no longer identical to production) is
 synced into this repo. 2a.3 is planned with the owner (decisions in `refactor-log.md`, "2a.3 —
 plan"); done: 2a.3.0 (contract tool `tools/prefs_contract.py`, baselines in

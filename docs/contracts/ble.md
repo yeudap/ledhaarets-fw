@@ -520,8 +520,12 @@ reported by SYNC.
 | 74 | colorParashaV | U8 | 6 | 6 |
 | 75 | screen | U8 | 2 | 2 |
 | 76 | bt | U8 | 1 | 1 |
+| 77 | colorDown | U8 | — (not in the table) | 6 |
 
-- Same keys, types and indexes in all three models: 75 `simplePrefs` entries, highest index 76.
+- Same keys, types and indexes in all three models up to 76: 75 `simplePrefs` entries, highest index 76.
+  JC6432 adds `colorDown` (77; production 7.11b, Sync 9): 76 entries, highest index 77, last in the load order.
+  `colorDown` is the info value color of the Small layout; NVS `clk` / `colorDown`, U8, a `color_list` index
+  (0..6). Whether JC6416 / JC4020 get it as an unused row is an open decision (refactor-log, Sync 9).
   Snapshot of the table as the code builds it: `docs/contracts/prefs/<model>.txt`
   (`tools/prefs_contract.py`).
 - Defaults that differ per model: `colorYom` and `colorParasha` (†).
@@ -530,7 +534,7 @@ reported by SYNC.
 - `colorIvri`, `colorLoazi`, `colorParashaV` are read only on JC6432; on JC6416 / JC4020 they are in
   the table, with no consumer.
 - Per the app source (`lib/config/preference_constants.dart`, as reported by the user) the app's
-  map ends at 71 (`IORT`), and `getDefinitionByIndex` returns null for an unknown index, so 72–76
+  map ends at 71 (`IORT`), and `getDefinitionByIndex` returns null for an unknown index, so 72–77
   are not mapped by the app. Any future app mapping of 72+ must allow for the per-model meaning of
   `screen`.
 

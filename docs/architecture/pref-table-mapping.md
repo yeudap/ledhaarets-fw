@@ -72,6 +72,7 @@ M(סוג) = הודעה. "בלבד" = כתיבה בלי שום החלה. הסדר
 | `colorUp`, `colorMiddle`, `colorBottomT`, `colorBottomV` | `SetColor<X>Line::okAction` | W, C, M(COLORS) | שלושת הדגמים |
 | `colorYom`, `colorParasha`, `colorIluy` | כנ"ל | W, C, M(COLORS) | JC6416, JC6432. ב-JC4020 אין עורך ואין קורא |
 | `colorIvri`, `colorLoazi`, `colorParashaV` | כנ"ל | W, C, M(COLORS) | JC6432 בלבד. ב-JC6416 / JC4020 אין עורך ואין קורא |
+| `colorDown` | `SetColorDownLine::okAction` | W, C, M(COLORS) | JC6432 בלבד (מ-7.11a, Sync 9; אינדקס 77): ערך המידע ב-Small. ב-JC6416 / JC4020 הוא לא בטבלה (החלטה פתוחה, refactor-log, Sync 9) |
 | `clockFont` | `SetFontState::okAction` | `morphing` לפי הגופן, W, `mainScreen.clockFont = font_list[…]`, M(DISPLAY) | גופן ה-morphing: 4 ב-JC6416 / JC4020, 0 ב-JC6432. ב-JC6432 גם `showStateScreen` של העורך קורא ל-`setScreen` (F29) |
 | `brightness` | `SetBrightnessState::okAction` | `setBrightness8` (גם בזמן הדפדוף), W, M(CHANGES) | שלושת הדגמים |
 
@@ -111,7 +112,8 @@ M(סוג) = הודעה. "בלבד" = כתיבה בלי שום החלה. הסדר
 שורה ריקה בטבלה (כל השדות `nullptr`): `safa`, `forceWrite` בכל הדגמים; `colorIvri`, `colorLoazi`,
 `colorParashaV` ב-JC6416 / JC4020; `colorYom`, `colorParasha`, `colorIluy`, `intervalTime`, `intervalInfo`,
 `intervalIluy`, `loazi` ב-JC4020; `yom`, `parasha`, `IPO`, `ZPS`, `ZSZ`, `ZYS`, `interval`, `upLine`,
-`middleLine` ב-JC6416 / JC6432; `screen` ב-JC6416 / JC4020.
+`middleLine` ב-JC6416 / JC6432; `screen` ב-JC6416 / JC4020. `colorDown` (JC6432, מ-Sync 9) לא קיים בטבלה של
+JC6416 / JC4020, ולכן הוא לא שורה ריקה שם (החלטה פתוחה, refactor-log, Sync 9).
 
 ## 2. פירוק `configStates`
 
@@ -121,9 +123,9 @@ M(סוג) = הודעה. "בלבד" = כתיבה בלי שום החלה. הסדר
 
 | חלק | מה הוא עושה | העדפות | JC6416 | JC4020 | JC6432 | פעולה ממוקדת |
 |---|---|---|---|---|---|---|
-| C1 צבעים | `mainScreen.color<X> = color_list[…]` | הצבעים | 7 | 4 | 10 | שורה אחת לכל צבע |
+| C1 צבעים | `mainScreen.color<X> = color_list[…]` | הצבעים | 7 | 4 | 11 (עם `colorDown`, מ-Sync 9) | שורה אחת לכל צבע |
 | C2 גופן | `mainScreen.clockFont = font_list[…]` | `clockFont` | כן | כן | כן | כבר נעשה ב-`SetFontState::okAction` |
-| C3 טקסטים של השורה התחתונה | `mainState.setText()`: חמישה `Text` לפי `colorBottomT` / `colorBottomV` | `colorBottomT`, `colorBottomV` | כן | כן | כן | רק לשני הצבעים האלה |
+| C3 טקסטים של השורה התחתונה | `mainState.setText()`: חמישה `Text` לפי `colorBottomT` / `colorBottomV` | `colorBottomT`, `colorBottomV` | כן | כן | כן. גם `txtInfo` ו-`txtInfoUp` לפי `colorUp`, ו-`txtInfoDown` לפי `colorDown` (מ-Sync 9) | רק לצבעים האלה |
 | C4 מרווחים | `mainState.interval{Time,Info,Name}Set` | `intervalTime/Info/Iluy` (JC4020: `interval`) | 3 | 1 | 3 | שורה אחת לכל מרווח |
 | C5 רשימות הפונקציות | `initTimeSetFuncList()` / `initInfoSetFuncList()`: מילוי טבלאות קבועות של מצביעים | אין (JC6432: `initInfoSetFuncList` לפי `screen`) | שתיהן | `Time` בלבד | שתיהן | באתחול בלבד; ב-JC6432 גם אחרי שינוי `screen` |
 | C6 נץ | `mainState.showTimeToNetz = netzClk != 0` | `netzClk` | כן | כן | כן | שורה אחת |

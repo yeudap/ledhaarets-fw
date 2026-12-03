@@ -367,19 +367,25 @@
 ### JC6432
 
 - **ברירות מחדל שונות:** `colorYom` = 1, `colorParasha` = 1 (F9). שאר ברירות המחדל זהות בשלושת הדגמים.
-- **הטבלה:** אותן העדפות ואותם אינדקסים כמו ב-JC6416 וב-JC4020. ההבדל היחיד בטבלה הוא ברירות המחדל שלמעלה.
+- **הטבלה:** אותן העדפות ואותם אינדקסים כמו ב-JC6416 וב-JC4020, ועוד `colorDown` (למטה). ההבדלים האחרים בטבלה
+  הם ברירות המחדל שלמעלה.
+- **`colorDown`** (מ-7.11a, Sync 9; אינדקס 77, ברירת מחדל 6, NVS `clk` / `colorDown` U8, אחרון בסדר הטעינה):
+  ערך המידע בפריסה Small (`txtInfoDown`). צרכן: `Logic` → `mainScreen.colorDown`. עורך: `SetColorDownLine`
+  (`ColorState`). שכבה: **תצוגה** (`displayPrefs`). ב-JC6416 וב-JC4020 הוא לא בטבלה: 75 העדפות פשוטות שם, 76
+  כאן (החלטה פתוחה, refactor-log, Sync 9).
 - **3 צבעים בשימוש רק כאן:**
   - `colorIvri` (72, ברירת מחדל 6)
   - `colorLoazi` (73, ברירת מחדל 1)
   - `colorParashaV` (74, ברירת מחדל 6)
   - צרכן: `Logic` → `mainScreen`. עורך: `ColorState`. שכבה מוצעת: **תצוגה**. ב-JC6416 וב-JC4020 הם בטבלה, בלי צרכן ובלי עורך.
 - **`screen` בשימוש** (שכבה: הצגה · פריסה):
-  - צרכנים: `Logic` (`mainScreen.setScreen`), `FontState`, `SetClockState` (`setScreen`), `MainState`.
+  - צרכנים: `Logic` (`mainScreen.setScreen`; מ-Sync 9 גם `initColorStates`), `FontState`, `SetClockState`
+    (`setScreen`), `MainState`, ומ-Sync 9 `ColorState` (המסגרת של `ColorUpLine` / `ColorDownLine`).
   - `MainState` גם כותב אותו ב-`upAction`/`downAction` של המסך הראשי. כלומר, לחיצה למעלה או למטה במסך הראשי מחליפה את המסך ושומרת את הבחירה.
 - **`dateFormat`:** נקרא גם ב-`MainScreen::Small` (`Screens/MainScreen.cpp`), כלומר שכבת התצוגה קוראת העדפה ישירות. הפריסה משתנה כשאין תאריך לועזי.
 - **`loazi`:** יש לו עורך ואין לו צרכן.
 - **`MainStateInfoSets`:** מפוצל ל-`…1.cpp` ול-`…2.cpp`. הצרכנים של `tfila`, `moadim`, `IORT` ושאר בחירות התוכן מתחלקים בין שני הקבצים.
-- **Layer objects:** the same as JC6416 and JC4020 in all three models; `DisplayPrefs` ends with `colorIvri`, `colorLoazi`, `colorParashaV` (index order); `screen` in `layout`. Since 2a.3.3 the layer objects own the preferences; `DisplayPrefs.cpp` holds the JC6432 defaults of `colorYom` and `colorParasha` (1).
+- **Layer objects:** the same as JC6416 and JC4020 in all three models; `DisplayPrefs` ends with `colorIvri`, `colorLoazi`, `colorParashaV` (index order), and in JC6432 only `colorDown` after them (Sync 9); `screen` in `layout`. Since 2a.3.3 the layer objects own the preferences; `DisplayPrefs.cpp` holds the JC6432 defaults of `colorYom` and `colorParasha` (1).
 
 ## 9. תשובות והחלטות
 
