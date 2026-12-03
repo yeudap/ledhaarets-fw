@@ -74,7 +74,8 @@ table and the proposed plan (P10 for the zmanim group inside it) are in
 29.11.2026; the place model recorded, timing not decided); F29 and P16 recorded. The decisions page (one row per
 preference and model) is in `docs/architecture/pref-decisions.md` (draft); the owner's decisions of 30.11.2026
 (`bt`, feedback, the preview mechanism) and F30–F33 are in refactor-log. Next: the owner's review of the page, row
-by row, on the desired behavior.
+by row, on the desired behavior. Done: §1 place (3.12.2026; refactor-log, "Decisions", "The place rows";
+`shaonKaiz` moved to §2).
 
 **Stage 2a (closed)** — split `userPreferences` into per-layer structs. 2a.1 and 2a.2 are done
 in all three models (verification rules in `refactor-log.md`); `count_deps.py` counts access

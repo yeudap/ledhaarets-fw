@@ -2205,6 +2205,37 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   Deferred to major 8 or to the "color per element" model (`display-elements-mapping.md` §6); until then the
   tables are as in production (JC6432 76 simple preferences, JC6416 / JC4020 75). Options and reasons: the
   Sync 9 entry ("Production ports").
+- **The place rows** (owner, 3.12.2026; `pref-decisions.md` §1, the "החלטה" column; no code in this step):
+  - `ofek`, `nz_lat` / `nz_long`, `nz_height` / `timezone`, `homa`: as proposed in the page. The height and
+    time zone editors get the success screen (new there).
+  - `nz_hul`: a direct write, from the menu and from BLE, is a change of place, so its row derives
+    `hul` = `nz_hul` (`setValue` only); apply P, D, which covers `hul` too. This extends the 7.11 rule
+    ("`hul` = `nz_hul` only on a change of place", "The place model"): until now a write of `nz_hul` alone
+    did not touch `hul`. The menu editor (`SetHulCustomState`) stops writing `hul` itself.
+  - `textPlace`: the exception is approved: apply = P only (builds `place`, no times computation).
+  - Feedback: the rule of 30.11.2026 stays ("Preference feedback": by the row's field only, no detection of
+    the origin). Every place row shows the success screen. From the app a group gives one screen in the quiet
+    window; a single BLE write of a place field shows its own. `ofek` from BLE keeps its screen.
+  - `shaonKaiz` moves from the place category to the zmanim category (`pref-decisions.md` §2,
+    `preferences.md` §3 and 9.5). Choosing a place does not affect it ("The place model"). In the code it
+    stays in `PlacePrefs` (`dataPrefs.place.shaonKaiz`); moving the field is a separate step, with no NVS
+    change. Its row, together with P12 (`appliedDst`), is decided there. App: the place group stops writing
+    it, as with `hul` (AF3).
+  - Ranges, enforced in 2b.3 (the table in `DataPrefs.cpp` is not changed now):
+    - `textPlace`: a maximum length of 19 (what fits on the display), from a new shared constant. A longer
+      write is cut to 19, not rejected, from the menu and from BLE. For the implementation: the name is
+      stored reversed, so the cut keeps the last 19 bytes (the beginning of the name), as `Place::Place`
+      does. A derived write (`writeCityToFields`) is not checked; the city names are at most 19 bytes, and
+      `prefs_write_test.py` checks that. App: limit the name to 19, instead of 70 (AF3). Closes P9.
+    - `ofek`: 0 to the number of entries in `places[]` minus 1, derived at compile time (P17's suggestion).
+      Closes P17.
+    - `nz_lat` ±90, `nz_long` ±180, `timezone` −12..14, `nz_height` −500..5000 (the Dead Sea is about −430,
+      and places abroad are above 2000), `nerot` 0..120, `nz_hul` 0..1 (changes if the region of AF2 is
+      decided).
+    - `prefs_write_test.py`: the height domain −200..990 → −500..5000 (commit `720ecc3`, 72 passed in all
+      three models before and after).
+    - The menus narrower than these ranges (height −200..990, time zone −12..12, `nerot` 0..60) stay as
+      they are for now (P3, P4).
 
 ## Planned for next production release
 
@@ -2258,6 +2289,10 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   agree.
 - **Impact:** a narrower range may reject values stored on field clocks (load-time replacement); the app
   must use the same ranges (schema).
+- **Decided for the place fields** (owner, 3.12.2026; "Decisions", "The place rows"): `timezone` −12..14,
+  `nz_height` −500..5000, `nerot` 0..120, `nz_lat` ±90, `nz_long` ±180. The menus stay narrower for now:
+  height −200..990 (the Dead Sea, about −430, is not reachable), time zone −12..12, `nerot` 0..60. Aligning
+  the menus is left for later, with P4. The other preferences in this list are still open.
 
 ### P4 — Step menus go wrong with an off-step value (2a.4)
 
@@ -2266,6 +2301,9 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
 - **Why:** BLE and the menu disagree on what is valid; the menu can reach out-of-range values.
 - **Suggested:** the menus clamp or round to the step; or the range check (P1) rejects off-step values.
 - **Impact:** none on stored values; menu behavior only.
+- **Related (3.12.2026):** the decided ranges of the height, time zone and `nerot` are wider than their menus
+  (P3). A value written from BLE within the range but outside the menu reaches these menus; they are not
+  changed now.
 
 ### P5 — Reset that writes defaults vs reset that deletes keys (2a.4)
 
@@ -2317,6 +2355,9 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   (structure and size of the message, checked in BLE, the first row of the `roadmap.md` matrix).
 - **Impact:** none until 2b; then the range value in the table (all three models) and possibly the BLE
   error behavior for long names (contract step).
+- **Decided (owner, 3.12.2026; "Decisions", "The place rows"):** a maximum of 19 from a new shared constant,
+  in 2b.3. A longer write is cut to 19, not rejected, from the menu and from BLE, so the BLE error behavior
+  does not change. The app limits the name to 19 (AF3). Closed.
 
 ### P10 — Immediate BLE apply for the other preferences (2b plan)
 
@@ -2372,6 +2413,8 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
 - **Suggested:** keep the applied state (`appliedDst`), also updated by the 02:00 mechanism, and move the
   RTC only by the difference; the same apply from BLE.
 - **Impact:** possibly a new NVS key (contract step); app: none.
+- **Where it is decided (owner, 3.12.2026):** `shaonKaiz` moved to the zmanim category; P12 is decided with
+  its row there (`pref-decisions.md` §2).
 
 ### P13 — Feedback and execution context of TIME, AUTH, SYS and PIN (2b plan)
 
@@ -2462,6 +2505,8 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   maximum to equal the last index exactly (today it checks only that it is within the range).
 - **Impact:** none on field clocks, the app or the contract while the value stays 94 (the range is not a
   BLE or NVS contract); a firmware change, for the owner's decision.
+- **Decided (owner, 3.12.2026; "Decisions", "The place rows"):** the range of `ofek` is 0 to the number of
+  entries in `places[]` minus 1, derived at compile time, as suggested; implemented with 2b.3. Closed.
 
 ## Findings
 
@@ -2822,12 +2867,15 @@ Found while testing the firmware; the app is outside this repo. No firmware chan
       apply only when `supportsPlaceModel`; older firmware keeps the current behavior (`ble.md` §9);
     - when the map identifies a city, only `ofek` is sent;
     - the place group stops writing `hul`;
+    - the place group stops writing `shaonKaiz`, as with `hul` (3.12.2026, "Decisions", "The place rows");
     - after a write of `ofek` ≠ 0, read back `nz_lat`, `nz_long`, `nz_height`, `timezone`, `nz_hul`, `homa`,
       `nerot`, `hul`, `textPlace`;
     - a manual edit does not send `ofek` = 0: **postponed** to the firmware with the uniform table (7.11
       still expects `ofek` = 0 from the app's manual edit, owner's decision);
     - `timeZoneId` is mapped to the region (`nz_hul`); with the region change, not in 7.11.
   - Do not show `bt` (an interface rule, "Decisions", 30.11.2026).
+  - Limit the place name (`textPlace`) to 19 characters, instead of 70 (3.12.2026, "Decisions", "The place
+    rows"; the firmware cuts a longer name to 19 from 2b.3).
   - To decide in the app stage: apply at once or a save button, and rate limiting on sliders ("Preference
     feedback", 30.11.2026).
 - **Related:** AF1b (the tabs reload when the provider's preferences change), already recorded.
