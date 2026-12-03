@@ -143,6 +143,7 @@ void Logic::servicePrefFeedback()
 void Logic::configStates()
 {
     mainScreen.colorUp = color_list[displayPrefs.colorUp];
+    mainScreen.colorDown = color_list[displayPrefs.colorDown];
     mainScreen.colorMiddle = color_list[displayPrefs.colorMiddle];
     mainScreen.colorBottomT = color_list[displayPrefs.colorBottomT];
     mainScreen.colorBottomV = color_list[displayPrefs.colorBottomV];
@@ -155,6 +156,7 @@ void Logic::configStates()
     mainScreen.clockFont = font_list[displayPrefs.clockFont];
     mainState.setText();
     this->setColorUpLine.colorTemp = displayPrefs.colorUp;
+    this->setColorDownLine.colorTemp = displayPrefs.colorDown;
     this->setColorMiddleLine.colorTemp = displayPrefs.colorMiddle;
     this->setColorBottomTLine.colorTemp = displayPrefs.colorBottomT;
     this->setColorBottomVLine.colorTemp = displayPrefs.colorBottomV;
@@ -206,6 +208,8 @@ void Logic::configStates()
 }
 void Logic::initStates()
 {
+    initColorStates();
+
     mainState.setMenu(&menuClockState);
     mainState.setUp(&mainState);
     mainState.setDown(&mainState);
@@ -330,7 +334,7 @@ void Logic::initStates()
     brightnessState.setDown(&fontState);
     fontState.setDown(&colorState);
 
-    colorState.setOk(&colorUpLine);
+    colorState.setOk(&colorMiddleLine);
     brightnessState.setOk(&setBrightnessState);
     fontState.setOk(&setFontState);
 
@@ -343,100 +347,6 @@ void Logic::initStates()
     setBrightnessState.setUp(&setBrightnessState);
     setBrightnessState.setDown(&setBrightnessState);
     setBrightnessState.setOk(&brightnessState);
-
-    colorLoaziLine.setMenu(&colorState);
-    colorIvriLine.setMenu(&colorState);
-    colorYomLine.setMenu(&colorState);
-    colorMiddleLine.setMenu(&colorState);
-    colorBottomTLine.setMenu(&colorState);
-    colorBottomVLine.setMenu(&colorState);
-    colorParashaLine.setMenu(&colorState);
-    colorParashaVLine.setMenu(&colorState);
-    colorUpLine.setMenu(&colorState);
-    colorIluyLine.setMenu(&colorState);
-
-    colorLoaziLine.setUp(&colorIluyLine);
-    colorIvriLine.setUp(&colorLoaziLine);
-    colorYomLine.setUp(&colorIvriLine);
-    colorMiddleLine.setUp(&colorYomLine);
-    colorBottomTLine.setUp(&colorMiddleLine);
-    colorBottomVLine.setUp(&colorBottomTLine);
-    colorParashaLine.setUp(&colorBottomVLine);
-    colorParashaVLine.setUp(&colorParashaLine);
-    colorUpLine.setUp(&colorParashaVLine);
-    colorIluyLine.setUp(&colorUpLine);
-
-    colorLoaziLine.setDown(&colorIvriLine);
-    colorIvriLine.setDown(&colorYomLine);
-    colorYomLine.setDown(&colorMiddleLine);
-    colorMiddleLine.setDown(&colorBottomTLine);
-    colorBottomTLine.setDown(&colorBottomVLine);
-    colorBottomVLine.setDown(&colorParashaLine);
-    colorParashaLine.setDown(&colorParashaVLine);
-    colorParashaVLine.setDown(&colorUpLine);
-    colorUpLine.setDown(&colorIluyLine);
-    colorIluyLine.setDown(&colorLoaziLine);
-
-    colorLoaziLine.setOk(&setColorLoaziLine);
-    colorIvriLine.setOk(&setColorIvriLine);
-    colorYomLine.setOk(&setColorYomLine);
-    colorMiddleLine.setOk(&setColorMiddleLine);
-    colorBottomTLine.setOk(&setColorBottomTLine);
-    colorBottomVLine.setOk(&setColorBottomVLine);
-    colorParashaLine.setOk(&setColorParashaLine);
-    colorParashaVLine.setOk(&setColorParashaVLine);
-    colorUpLine.setOk(&setColorUpLine);
-    colorIluyLine.setOk(&setColorIluyLine);
-
-    setColorUpLine.setMenu(&colorUpLine);
-    setColorUpLine.setUp(&setColorUpLine);
-    setColorUpLine.setDown(&setColorUpLine);
-    setColorUpLine.setOk(&colorUpLine);
-
-    setColorMiddleLine.setMenu(&colorMiddleLine);
-    setColorMiddleLine.setUp(&setColorMiddleLine);
-    setColorMiddleLine.setDown(&setColorMiddleLine);
-    setColorMiddleLine.setOk(&colorMiddleLine);
-
-    setColorBottomTLine.setMenu(&colorBottomTLine);
-    setColorBottomTLine.setUp(&setColorBottomTLine);
-    setColorBottomTLine.setDown(&setColorBottomTLine);
-    setColorBottomTLine.setOk(&colorBottomTLine);
-
-    setColorBottomVLine.setMenu(&colorBottomVLine);
-    setColorBottomVLine.setUp(&setColorBottomVLine);
-    setColorBottomVLine.setDown(&setColorBottomVLine);
-    setColorBottomVLine.setOk(&colorBottomVLine);
-
-    setColorYomLine.setMenu(&colorYomLine);
-    setColorYomLine.setUp(&setColorYomLine);
-    setColorYomLine.setDown(&setColorYomLine);
-    setColorYomLine.setOk(&colorYomLine);
-
-    setColorLoaziLine.setMenu(&colorLoaziLine);
-    setColorLoaziLine.setUp(&setColorLoaziLine);
-    setColorLoaziLine.setDown(&setColorLoaziLine);
-    setColorLoaziLine.setOk(&colorLoaziLine);
-
-    setColorIvriLine.setMenu(&colorIvriLine);
-    setColorIvriLine.setUp(&setColorIvriLine);
-    setColorIvriLine.setDown(&setColorIvriLine);
-    setColorIvriLine.setOk(&colorIvriLine);
-
-    setColorParashaLine.setMenu(&colorParashaLine);
-    setColorParashaLine.setUp(&setColorParashaLine);
-    setColorParashaLine.setDown(&setColorParashaLine);
-    setColorParashaLine.setOk(&colorParashaLine);
-
-    setColorParashaVLine.setMenu(&colorParashaVLine);
-    setColorParashaVLine.setUp(&setColorParashaVLine);
-    setColorParashaVLine.setDown(&setColorParashaVLine);
-    setColorParashaVLine.setOk(&colorParashaVLine);
-
-    setColorIluyLine.setMenu(&colorIluyLine);
-    setColorIluyLine.setUp(&setColorIluyLine);
-    setColorIluyLine.setDown(&setColorIluyLine);
-    setColorIluyLine.setOk(&colorIluyLine);
 
     bTState.setMenu(&menuConfgState);
     resetPrefState.setMenu(&menuConfgState);
@@ -1040,6 +950,159 @@ void Logic::initStates()
     setTohenBottomLineNetzSet.setUp(&setTohenBottomLineNetzSet);
     setTohenBottomLineNetzSet.setDown(&setTohenBottomLineNetzSet);
     setTohenBottomLineNetzSet.setOk(&setTohenBottomLineNetz);
+}
+
+void Logic::initColorStates()
+{
+    colorLoaziLine.setMenu(&colorState);
+    colorIvriLine.setMenu(&colorState);
+    colorYomLine.setMenu(&colorState);
+    colorMiddleLine.setMenu(&colorState);
+    colorBottomTLine.setMenu(&colorState);
+    colorBottomVLine.setMenu(&colorState);
+    colorParashaLine.setMenu(&colorState);
+    colorParashaVLine.setMenu(&colorState);
+    colorUpLine.setMenu(&colorState);
+    colorDownLine.setMenu(&colorState);
+    colorIluyLine.setMenu(&colorState);
+
+    if (presentationPrefs.layout.screen == 2)
+    {
+        colorMiddleLine.setUp(&colorIluyLine);
+        colorLoaziLine.setUp(&colorMiddleLine);
+        colorParashaLine.setUp(&colorIvriLine);
+        if(presentationPrefs.dateFormat != 8)
+        {
+            colorIvriLine.setUp(&colorLoaziLine);
+            colorYomLine.setUp(&colorIvriLine);
+            colorParashaVLine.setUp(&colorYomLine);
+        }
+        else
+        {
+            colorIvriLine.setUp(&colorYomLine);
+            colorYomLine.setUp(&colorMiddleLine);
+            colorParashaVLine.setUp(&colorParashaLine);
+        }
+        colorBottomTLine.setUp(&colorParashaVLine);
+        colorBottomVLine.setUp(&colorBottomTLine);
+        colorUpLine.setUp(&colorBottomVLine);
+        colorDownLine.setUp(&colorUpLine);
+        colorIluyLine.setUp(&colorDownLine);
+
+        if(presentationPrefs.dateFormat != 8)
+        {
+            colorMiddleLine.setDown(&colorLoaziLine);
+            colorIvriLine.setDown(&colorYomLine);
+            colorYomLine.setDown(&colorParashaVLine);
+        }
+        else
+        {
+            colorMiddleLine.setDown(&colorYomLine);
+            colorYomLine.setDown(&colorIvriLine);
+            colorIvriLine.setDown(&colorParashaLine);
+        }
+        colorLoaziLine.setDown(&colorIvriLine);
+        colorParashaLine.setDown(&colorParashaVLine);
+        colorParashaVLine.setDown(&colorBottomTLine);
+        colorBottomTLine.setDown(&colorBottomVLine);
+        colorBottomVLine.setDown(&colorUpLine);
+        colorUpLine.setDown(&colorDownLine);
+        colorDownLine.setDown(&colorIluyLine);
+        colorIluyLine.setDown(&colorMiddleLine);
+    }
+    else
+    {
+        colorMiddleLine.setUp(&colorYomLine);
+        colorBottomTLine.setUp(&colorMiddleLine);
+        colorBottomVLine.setUp(&colorBottomTLine);
+        colorParashaLine.setUp(&colorBottomVLine);
+        colorParashaVLine.setUp(&colorParashaLine);
+        colorUpLine.setUp(&colorParashaVLine);
+        colorIluyLine.setUp(&colorUpLine);
+        colorLoaziLine.setUp(&colorIluyLine);
+        if(presentationPrefs.dateFormat != 8) colorIvriLine.setUp(&colorLoaziLine);
+        else colorIvriLine.setUp(&colorIluyLine);
+        colorYomLine.setUp(&colorIvriLine);
+
+        colorMiddleLine.setDown(&colorBottomTLine);
+        colorBottomTLine.setDown(&colorBottomVLine);
+        colorBottomVLine.setDown(&colorParashaLine);
+        colorParashaLine.setDown(&colorParashaVLine);
+        colorParashaVLine.setDown(&colorUpLine);
+        colorUpLine.setDown(&colorIluyLine);
+        if(presentationPrefs.dateFormat != 8) colorIluyLine.setDown(&colorLoaziLine);
+        else colorIluyLine.setDown(&colorIvriLine);
+        colorLoaziLine.setDown(&colorIvriLine);
+        colorIvriLine.setDown(&colorYomLine);
+        colorYomLine.setDown(&colorMiddleLine);
+    }
+
+    colorLoaziLine.setOk(&setColorLoaziLine);
+    colorIvriLine.setOk(&setColorIvriLine);
+    colorYomLine.setOk(&setColorYomLine);
+    colorMiddleLine.setOk(&setColorMiddleLine);
+    colorBottomTLine.setOk(&setColorBottomTLine);
+    colorBottomVLine.setOk(&setColorBottomVLine);
+    colorParashaLine.setOk(&setColorParashaLine);
+    colorParashaVLine.setOk(&setColorParashaVLine);
+    colorUpLine.setOk(&setColorUpLine);
+    colorDownLine.setOk(&setColorDownLine);
+    colorIluyLine.setOk(&setColorIluyLine);
+
+    setColorUpLine.setMenu(&colorUpLine);
+    setColorUpLine.setUp(&setColorUpLine);
+    setColorUpLine.setDown(&setColorUpLine);
+    setColorUpLine.setOk(&colorUpLine);
+
+    setColorDownLine.setMenu(&colorDownLine);
+    setColorDownLine.setUp(&setColorDownLine);
+    setColorDownLine.setDown(&setColorDownLine);
+    setColorDownLine.setOk(&colorDownLine);
+
+    setColorMiddleLine.setMenu(&colorMiddleLine);
+    setColorMiddleLine.setUp(&setColorMiddleLine);
+    setColorMiddleLine.setDown(&setColorMiddleLine);
+    setColorMiddleLine.setOk(&colorMiddleLine);
+
+    setColorBottomTLine.setMenu(&colorBottomTLine);
+    setColorBottomTLine.setUp(&setColorBottomTLine);
+    setColorBottomTLine.setDown(&setColorBottomTLine);
+    setColorBottomTLine.setOk(&colorBottomTLine);
+
+    setColorBottomVLine.setMenu(&colorBottomVLine);
+    setColorBottomVLine.setUp(&setColorBottomVLine);
+    setColorBottomVLine.setDown(&setColorBottomVLine);
+    setColorBottomVLine.setOk(&colorBottomVLine);
+
+    setColorYomLine.setMenu(&colorYomLine);
+    setColorYomLine.setUp(&setColorYomLine);
+    setColorYomLine.setDown(&setColorYomLine);
+    setColorYomLine.setOk(&colorYomLine);
+
+    setColorLoaziLine.setMenu(&colorLoaziLine);
+    setColorLoaziLine.setUp(&setColorLoaziLine);
+    setColorLoaziLine.setDown(&setColorLoaziLine);
+    setColorLoaziLine.setOk(&colorLoaziLine);
+
+    setColorIvriLine.setMenu(&colorIvriLine);
+    setColorIvriLine.setUp(&setColorIvriLine);
+    setColorIvriLine.setDown(&setColorIvriLine);
+    setColorIvriLine.setOk(&colorIvriLine);
+
+    setColorParashaLine.setMenu(&colorParashaLine);
+    setColorParashaLine.setUp(&setColorParashaLine);
+    setColorParashaLine.setDown(&setColorParashaLine);
+    setColorParashaLine.setOk(&colorParashaLine);
+
+    setColorParashaVLine.setMenu(&colorParashaVLine);
+    setColorParashaVLine.setUp(&setColorParashaVLine);
+    setColorParashaVLine.setDown(&setColorParashaVLine);
+    setColorParashaVLine.setOk(&colorParashaVLine);
+
+    setColorIluyLine.setMenu(&colorIluyLine);
+    setColorIluyLine.setUp(&setColorIluyLine);
+    setColorIluyLine.setDown(&setColorIluyLine);
+    setColorIluyLine.setOk(&colorIluyLine);
 }
 
 State *Logic::goToMenuCommand(MenuCommand command)

@@ -1,6 +1,6 @@
 # prefs contract: JC6432 (tools/prefs_contract.py)
 # columns: key, type tag (code), index, default, C++ type, namespace
-[simplePrefs] 75
+[simplePrefs] 76
 forceWrite	PT_U8(1)	1	0	uint8_t	clk
 textPlace	PT_STR(8)	2	"whaht otwun"	String	clk
 shita	PT_U8(1)	4	0	uint8_t	clk
@@ -76,6 +76,7 @@ colorLoazi	PT_U8(1)	73	1	uint8_t	clk
 colorParashaV	PT_U8(1)	74	6	uint8_t	clk
 screen	PT_U8(1)	75	2	uint8_t	clk
 bt	PT_U8(1)	76	1	uint8_t	clk
+colorDown	PT_U8(1)	77	6	uint8_t	clk
 [textPrefs] 50
 textInput1	PT_STR(8)	0	""	String	clk
 textInput2	PT_STR(8)	0	""	String	clk
@@ -127,7 +128,7 @@ textInput47	PT_STR(8)	0	""	String	clk
 textInput48	PT_STR(8)	0	""	String	clk
 textInput49	PT_STR(8)	0	""	String	clk
 textInput50	PT_STR(8)	0	""	String	clk
-[allPrefs] 125
+[allPrefs] 126
 textInput1	PT_STR(8)	0	""	String	clk
 textInput2	PT_STR(8)	0	""	String	clk
 textInput3	PT_STR(8)	0	""	String	clk
@@ -253,7 +254,8 @@ colorLoazi	PT_U8(1)	73	1	uint8_t	clk
 colorParashaV	PT_U8(1)	74	6	uint8_t	clk
 screen	PT_U8(1)	75	2	uint8_t	clk
 bt	PT_U8(1)	76	1	uint8_t	clk
-[nvs-load] 126
+colorDown	PT_U8(1)	77	6	uint8_t	clk
+[nvs-load] 127
 clk	begin		rw
 clk	getString	textInput1	""
 clk	getString	textInput2	""
@@ -380,4 +382,5 @@ clk	getUChar	colorLoazi	1
 clk	getUChar	colorParashaV	6
 clk	getUChar	screen	2
 clk	getUChar	bt	1
+clk	getUChar	colorDown	6
 [serial] 0

@@ -45,6 +45,7 @@ class Logic
 
     ColorState colorState;
     ColorUpLine colorUpLine;
+    ColorDownLine colorDownLine;
     ColorMiddleLine colorMiddleLine;
     ColorBottomTLine colorBottomTLine;
     ColorBottomVLine colorBottomVLine;
@@ -55,6 +56,7 @@ class Logic
     ColorParashaVLine colorParashaVLine;
     ColorIluyLine colorIluyLine;
     SetColorUpLine setColorUpLine;
+    SetColorDownLine setColorDownLine;
     SetColorMiddleLine setColorMiddleLine;
     SetColorBottomTLine setColorBottomTLine;
     SetColorBottomVLine setColorBottomVLine;
@@ -212,6 +214,7 @@ class Logic
 
     void init();
     void initStates();
+    void initColorStates();
     void configStates();
     State* goToMenuCommand(MenuCommand command);
     // Preference apply (2b.2): registered in the registry by init(); runs the classes in the fixed order

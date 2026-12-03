@@ -53,6 +53,10 @@ static constexpr PrefDef<uint8_t> colorParashaVDef("colorParashaV", 6, PT_U8, 74
 static_assert(prefDefaultInRange(colorParashaVDef), "colorParashaV");
                         // 1-7
 
+static constexpr PrefDef<uint8_t> colorDownDef("colorDown", 6, PT_U8, 77, &prefs, PR_MIN_MAX, 0, 6);
+static_assert(prefDefaultInRange(colorDownDef), "colorDown");
+                        // 1-7
+
 DisplayPrefs::DisplayPrefs() :
                         brightness(brightnessDef),
                         colorUp(colorUpDef),
@@ -65,7 +69,8 @@ DisplayPrefs::DisplayPrefs() :
                         clockFont(clockFontDef),
                         colorIvri(colorIvriDef),
                         colorLoazi(colorLoaziDef),
-                        colorParashaV(colorParashaVDef)
+                        colorParashaV(colorParashaVDef),
+                        colorDown(colorDownDef)
 {
 }
 

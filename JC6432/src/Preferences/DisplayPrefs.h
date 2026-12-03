@@ -23,6 +23,7 @@ struct DisplayPrefs
     UserPref<uint8_t> colorIvri;
     UserPref<uint8_t> colorLoazi;
     UserPref<uint8_t> colorParashaV;
+    UserPref<uint8_t> colorDown;
     DisplayPrefs();
 };
 

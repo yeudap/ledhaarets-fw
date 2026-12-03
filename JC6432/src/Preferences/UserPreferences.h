@@ -535,7 +535,7 @@ public:
     // כל ההעדפות (UserPrefBase) לגישה גנרית: מערך קבוע אחד ב-flash (ההגדרה ב-UserPreferences.cpp).
     // הסדר: 50 הטקסטים ואחריהם ההעדפות הפשוטות (סדר הטעינה). שלוש הרשימות הן תצוגות עליו.
     static constexpr size_t numTextPrefs = 50;
-    static constexpr size_t numSimplePrefs = 75;
+    static constexpr size_t numSimplePrefs = 76;
     static UserPrefBase *const allPrefsArray[numTextPrefs + numSimplePrefs];
     static constexpr PrefList allPrefs{allPrefsArray, numTextPrefs + numSimplePrefs};
     static constexpr PrefList textPrefs{allPrefsArray, numTextPrefs};

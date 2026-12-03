@@ -1,17 +1,32 @@
 #include "Logic.h"
 #include "Preferences/DisplayPrefs.h"
+#include "Preferences/PresentationPrefs.h"
 
 extern Logic bl;
 
 void ColorUpLine::showStateScreen() 
 {
     bl.mainState.showStateScreen();
-    mainScreen.infoAll->addRoundRectBorder();
+    if (presentationPrefs.layout.screen == 2) mainScreen.infoUp->addRoundRectBorder();
+    else mainScreen.infoAll->addRoundRectBorder();
 }
 void ColorUpLine::stateLoop() 
 { 
     bl.mainState.stateLoop(); 
-    mainScreen.infoAll->addRoundRectBorder();
+    if (presentationPrefs.layout.screen == 2) mainScreen.infoUp->addRoundRectBorder();
+    else mainScreen.infoAll->addRoundRectBorder();
+}
+void ColorDownLine::showStateScreen()
+{
+    bl.mainState.showStateScreen();
+    if (presentationPrefs.layout.screen == 2) mainScreen.infoDown->addRoundRectBorder();
+    else mainScreen.infoAll->addRoundRectBorder();
+}
+void ColorDownLine::stateLoop()
+{
+    bl.mainState.stateLoop();
+    if (presentationPrefs.layout.screen == 2) mainScreen.infoDown->addRoundRectBorder();
+    else mainScreen.infoAll->addRoundRectBorder();
 }
 void ColorMiddleLine::showStateScreen() 
 {
@@ -125,6 +140,29 @@ void SetColorUpLine::okAction()
     bl.configStates();
     messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohgcm  ifsgn");
 }
+
+void SetColorDownLine::showStateScreen() { colorScreen.setColor(this->colorTemp); }
+void SetColorDownLine::menuAction()
+{
+    this->colorTemp = displayPrefs.colorDown;
+}
+void SetColorDownLine::upAction()
+{
+    this->colorTemp += 1;
+    this->colorTemp %= 7;
+}
+void SetColorDownLine::downAction()
+{
+    this->colorTemp += 6;
+    this->colorTemp %= 7;
+}
+void SetColorDownLine::okAction()
+{
+    displayPrefs.colorDown= this->colorTemp;
+    bl.configStates();
+    messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohgcm  ifsgn");
+}
+
 void SetColorMiddleLine::showStateScreen() { colorScreen.setColor(this->colorTemp); }
 void SetColorMiddleLine::menuAction() 
 { 

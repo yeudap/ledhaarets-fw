@@ -7,7 +7,7 @@ extern DayInfo dayInfoTomorrow;
 bool showAll = false;
 void MainState::initInfoSetFuncList1()
 {
-    numOfInfoSets = 28;
+    numOfInfoSets = 30;
     infoSetFuncList[0] = std::make_pair(&MainState::infoSet_1_RegularDay, &MainState::flaginfoSet_1_RegularDay);
     infoSetFuncList[1] = std::make_pair(&MainState::infoSet_1_Tahanun, &MainState::flaginfoSet_1_Tahanun);
     infoSetFuncList[2] = std::make_pair(&MainState::infoSet_1_ShabatInShabatOutRabenuTam, &MainState::flaginfoSet_1_ShabatInShabatOutRabenuTam);
@@ -15,29 +15,29 @@ void MainState::initInfoSetFuncList1()
     infoSetFuncList[4] = std::make_pair(&MainState::infoSet_1_RoshHodesh, &MainState::flaginfoSet_1_RoshHodesh);
     infoSetFuncList[5] = std::make_pair(&MainState::infoSet_1_RoshHodesh1, &MainState::flaginfoSet_1_RoshHodesh1);
     infoSetFuncList[6] = std::make_pair(&MainState::infoSet_1_ShabatPlus, &MainState::flaginfoSet_1_ShabatPlus);
-    infoSetFuncList[5] = std::make_pair(&MainState::infoSet_1_NextRoshHodesh, &MainState::flaginfoSet_1_NextRoshHodesh);
-    infoSetFuncList[6] = std::make_pair(&MainState::infoSet_1_Molad, &MainState::flaginfoSet_1_Molad);
-    infoSetFuncList[7] = std::make_pair(&MainState::infoSet_1_HagYaaleVeyavoHalel, &MainState::flaginfoSet_1_HagYaaleVeyavoHalel);
-    infoSetFuncList[8] = std::make_pair(&MainState::infoSet_1_HagYaaleVeyavoHalel1, &MainState::flaginfoSet_1_HagYaaleVeyavoHalel1);
-    infoSetFuncList[9] = std::make_pair(&MainState::infoSet_1_ErevHagEruv, &MainState::flaginfoSet_1_ErevHagEruv);
-    infoSetFuncList[10] = std::make_pair(&MainState::infoSet_1_Hametz, &MainState::flaginfoSet_1_Hametz);
-    infoSetFuncList[11] = std::make_pair(&MainState::infoSet_1_Hametz1, &MainState::flaginfoSet_1_Hametz1);
-    infoSetFuncList[12] = std::make_pair(&MainState::infoSet_1_Omer, &MainState::flaginfoSet_1_Omer);
-    infoSetFuncList[13] = std::make_pair(&MainState::infoSet_1_Omer1, &MainState::flaginfoSet_1_Omer1);
-    infoSetFuncList[14] = std::make_pair(&MainState::infoSet_1_Hanuka, &MainState::flaginfoSet_1_Hanuka);
-    infoSetFuncList[15] = std::make_pair(&MainState::infoSet_1_Hanuka1, &MainState::flaginfoSet_1_Hanuka1);
-    infoSetFuncList[16] = std::make_pair(&MainState::infoSet_1_Zom, &MainState::flaginfoSet_1_Zom);
-    infoSetFuncList[17] = std::make_pair(&MainState::infoSet_1_Zom1, &MainState::flaginfoSet_1_Zom1);
-    infoSetFuncList[18] = std::make_pair(&MainState::infoSet_1_Zom2, &MainState::flaginfoSet_1_Zom2);
-    infoSetFuncList[19] = std::make_pair(&MainState::infoSet_1_TishaBeav, &MainState::flaginfoSet_1_TishaBeav);
-    infoSetFuncList[20] = std::make_pair(&MainState::infoSet_1_Israeli, &MainState::flaginfoSet_1_Israeli);
-    infoSetFuncList[21] = std::make_pair(&MainState::infoSet_1_AseretYemeTshuva, &MainState::flaginfoSet_1_AseretYemeTshuva);
-    infoSetFuncList[22] = std::make_pair(&MainState::infoSet_1_AseretYemeTshuva1, &MainState::flaginfoSet_1_AseretYemeTshuva1);
-    infoSetFuncList[23] = std::make_pair(&MainState::infoSet_1_Purim, &MainState::flaginfoSet_1_Purim);
-    infoSetFuncList[24] = std::make_pair(&MainState::infoSet_1_Bavli, &MainState::flaginfoSet_1_Bavli);
-    infoSetFuncList[25] = std::make_pair(&MainState::infoSet_1_Yerushalmi, &MainState::flaginfoSet_1_Yerushalmi);
-    infoSetFuncList[26] = std::make_pair(&MainState::infoSet_1_Haftara, &MainState::flaginfoSet_1_Haftara);
-    infoSetFuncList[27] = std::make_pair(&MainState::infoSet_1_Chabad, &MainState::flaginfoSet_1_Chabad);
+    infoSetFuncList[7] = std::make_pair(&MainState::infoSet_1_NextRoshHodesh, &MainState::flaginfoSet_1_NextRoshHodesh);
+    infoSetFuncList[8] = std::make_pair(&MainState::infoSet_1_Molad, &MainState::flaginfoSet_1_Molad);
+    infoSetFuncList[9] = std::make_pair(&MainState::infoSet_1_HagYaaleVeyavoHalel, &MainState::flaginfoSet_1_HagYaaleVeyavoHalel);
+    infoSetFuncList[10] = std::make_pair(&MainState::infoSet_1_HagYaaleVeyavoHalel1, &MainState::flaginfoSet_1_HagYaaleVeyavoHalel1);
+    infoSetFuncList[11] = std::make_pair(&MainState::infoSet_1_ErevHagEruv, &MainState::flaginfoSet_1_ErevHagEruv);
+    infoSetFuncList[12] = std::make_pair(&MainState::infoSet_1_Hametz, &MainState::flaginfoSet_1_Hametz);
+    infoSetFuncList[13] = std::make_pair(&MainState::infoSet_1_Hametz1, &MainState::flaginfoSet_1_Hametz1);
+    infoSetFuncList[14] = std::make_pair(&MainState::infoSet_1_Omer, &MainState::flaginfoSet_1_Omer);
+    infoSetFuncList[15] = std::make_pair(&MainState::infoSet_1_Omer1, &MainState::flaginfoSet_1_Omer1);
+    infoSetFuncList[16] = std::make_pair(&MainState::infoSet_1_Hanuka, &MainState::flaginfoSet_1_Hanuka);
+    infoSetFuncList[17] = std::make_pair(&MainState::infoSet_1_Hanuka1, &MainState::flaginfoSet_1_Hanuka1);
+    infoSetFuncList[18] = std::make_pair(&MainState::infoSet_1_Zom, &MainState::flaginfoSet_1_Zom);
+    infoSetFuncList[19] = std::make_pair(&MainState::infoSet_1_Zom1, &MainState::flaginfoSet_1_Zom1);
+    infoSetFuncList[20] = std::make_pair(&MainState::infoSet_1_Zom2, &MainState::flaginfoSet_1_Zom2);
+    infoSetFuncList[21] = std::make_pair(&MainState::infoSet_1_TishaBeav, &MainState::flaginfoSet_1_TishaBeav);
+    infoSetFuncList[22] = std::make_pair(&MainState::infoSet_1_Israeli, &MainState::flaginfoSet_1_Israeli);
+    infoSetFuncList[23] = std::make_pair(&MainState::infoSet_1_AseretYemeTshuva, &MainState::flaginfoSet_1_AseretYemeTshuva);
+    infoSetFuncList[24] = std::make_pair(&MainState::infoSet_1_AseretYemeTshuva1, &MainState::flaginfoSet_1_AseretYemeTshuva1);
+    infoSetFuncList[25] = std::make_pair(&MainState::infoSet_1_Purim, &MainState::flaginfoSet_1_Purim);
+    infoSetFuncList[26] = std::make_pair(&MainState::infoSet_1_Bavli, &MainState::flaginfoSet_1_Bavli);
+    infoSetFuncList[27] = std::make_pair(&MainState::infoSet_1_Yerushalmi, &MainState::flaginfoSet_1_Yerushalmi);
+    infoSetFuncList[28] = std::make_pair(&MainState::infoSet_1_Haftara, &MainState::flaginfoSet_1_Haftara);
+    infoSetFuncList[29] = std::make_pair(&MainState::infoSet_1_Chabad, &MainState::flaginfoSet_1_Chabad);
     
 }
 // יום רגיל

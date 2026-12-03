@@ -194,6 +194,7 @@ UserPrefBase *const UserPreferences::allPrefsArray[numTextPrefs + numSimplePrefs
         &displayPrefs.colorParashaV,
         &presentationPrefs.layout.screen,
         &systemPrefs.bt,
+        &displayPrefs.colorDown,
 };
 
 UserPreferences userPreferences;

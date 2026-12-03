@@ -465,6 +465,12 @@ class ColorUpLine : public State
     void showStateScreen();
     void stateLoop();
 };
+class ColorDownLine : public State
+{
+    public:
+    void showStateScreen();
+    void stateLoop();
+};
 class ColorMiddleLine : public State
 {
     public:
@@ -520,6 +526,16 @@ class ColorIluyLine : public State
     void stateLoop();
 };
 class SetColorUpLine : public State
+{
+    public:
+    int colorTemp;
+    void showStateScreen();
+    void menuAction();
+    void upAction();
+    void downAction();
+    void okAction();
+};
+class SetColorDownLine : public State
 {
     public:
     int colorTemp;

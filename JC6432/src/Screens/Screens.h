@@ -36,6 +36,7 @@ public:
     int colorParasha;
     int colorParashaV;
     int colorUp;
+    int colorDown;
     const GFXfont* clockFont;
     Area* clockAll;
     Area* yom;

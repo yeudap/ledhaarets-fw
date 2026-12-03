@@ -1,11 +1,13 @@
 #include "States.h"
 #include "DB/DB.h"
 #include "BLE/TextCommandHandler.h"
+#include "Logic.h"
 #include "Preferences/PresentationPrefs.h"
 #include "Preferences/DisplayPrefs.h"
 #include "Preferences/LogicPrefs.h"
 #include "Preferences/DataPrefs.h"
 
+extern Logic bl;
 extern Place* place;
 extern DayInfo dayInfo;
 extern DayInfo dayInfoYesterday;
@@ -46,6 +48,7 @@ void MainState::upAction()
     presentationPrefs.layout.screen = next;
     initInfoSetFuncList();
     mainScreen.setScreen(next);
+    bl.initColorStates();
 }
 void MainState::downAction() 
 { 
@@ -56,6 +59,7 @@ void MainState::downAction()
     presentationPrefs.layout.screen = next;
     initInfoSetFuncList();
     mainScreen.setScreen(next);
+    bl.initColorStates();
 }
 void MainState::showStateScreen() 
 { 
@@ -405,6 +409,6 @@ void MainState::setText()
     txtZmanV =  Text(mainScreen.colorBottomV, &ariel10, 0, 13, CENTER);
     txtInfo =   Text(mainScreen.colorUp,      &ariel10, 0, 13, CENTER);
     
-    txtInfoUp =   Text(RED,      &ariel10, 0, 13, CENTER);
-    txtInfoDown =   Text(WHITE,      &ariel10, 0, 13, CENTER);
+    txtInfoUp =   Text(mainScreen.colorUp,      &ariel10, 0, 13, CENTER);
+    txtInfoDown =   Text(mainScreen.colorDown,      &ariel10, 0, 13, CENTER);
 }

@@ -210,6 +210,7 @@ void SetDateFormat::downAction()
 void SetDateFormat::okAction() 
 {
     presentationPrefs.dateFormat= this->formatTemp;
+    bl.initColorStates();
     mainScreen.setScreen(presentationPrefs.layout.screen);
     messageScreen.printMessages(messageScreen.SUCCESS, "! gmuc", "...ohbuwb  ifsgn");
 }
