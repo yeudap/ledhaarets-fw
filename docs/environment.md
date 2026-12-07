@@ -135,8 +135,8 @@ Oct 14, 2026 · @יהודה
 | --- | --- | --- |
 | הכלי | `C:\Users\yeuda\LedHaarets\BuildTool\` | לא |
 | תיקיית פלט | `C:\Users\yeuda\myProjects\JewishClock\build\<גרסה>\` | לא |
-| מודולים | `fw_info.py`, `scan_models.py`, `detect_model.py`, `stamp_app_desc.py` (מקור) | כן |
-| הערות גרסה | `release_notes.txt`, כותרות `[7.01\|דד.חח.שששש]` | כן |
+| מודולים | `fw_info.py`, `scan_models.py`, `detect_model.py`, `stamp_app_desc.py` (מקור) | לא |
+| הערות גרסה | `release_notes.txt`, כותרות `[7.01\|דד.חח.שששש]` | לא |
 | תבניות | `build\conf\`: `LedHaarets.SED`, `run.bat`, `ResourceHacker.exe`, `logo.ico`, `web\` | לאימות |
 | סודות | `sftp_config.json`, `credentials.json`, `token.json` | לא |
 | תלויות | `esptool==4.11.0` (נעוץ), `paramiko`, `google-api-python-client`, `google-auth-oauthlib` | כן |
