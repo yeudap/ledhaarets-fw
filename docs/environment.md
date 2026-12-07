@@ -75,7 +75,7 @@ Oct 14, 2026 · @יהודה
 | platform | `espressif32 @ 6.12.0` | פעיל |
 | framework | Arduino-ESP32 2.0.17 | פעיל |
 | C++ | `gnu++17`, חריגות מופעלות | פעיל |
-| מיקום פרויקטים | `C:\Users\yeuda\Dev\<דגם>_latest` | פעיל |
+| מיקום פרויקטים | `C:\Users\yeuda\LedHaarets\FW\<דגם>_latest` | פעיל |
 | סקריפט post-build | `stamp_app_desc.py` (דרך `extra_scripts`) | פעיל מ-7.01 |
 
 ### ספריות (`lib_deps`)
@@ -133,7 +133,7 @@ Oct 14, 2026 · @יהודה
 
 | פריט | מיקום / תוכן | בגיט |
 | --- | --- | --- |
-| הכלי | `C:\Users\yeuda\myProjects\JewishClock\ledhaarets-build\` | כן |
+| הכלי | `C:\Users\yeuda\LedHaarets\BuildTool\` | לא |
 | תיקיית פלט | `C:\Users\yeuda\myProjects\JewishClock\build\<גרסה>\` | לא |
 | מודולים | `fw_info.py`, `scan_models.py`, `detect_model.py`, `stamp_app_desc.py` (מקור) | כן |
 | הערות גרסה | `release_notes.txt`, כותרות `[7.01\|דד.חח.שששש]` | כן |
@@ -244,7 +244,7 @@ Oct 14, 2026 · @יהודה
 
 ## אפליקציה — led\_haarets\_app
 
-הגרסה בחנויות היא 3.1.1 (build 17), על Flutter 3.44.4 בשתי מכונות הפיתוח. `docs/ENVIRONMENT.md` במאגר הוא מקור האמת לגרסאות הכלים; הטבלאות כאן הן תמצית שלו.
+הגרסה בחנויות היא 3.3.0, על Flutter 3.44.4 בשתי מכונות הפיתוח. `docs/ENVIRONMENT.md` במאגר הוא מקור האמת לגרסאות הכלים; הטבלאות כאן הן תמצית שלו.
 
 ### מכונות פיתוח
 

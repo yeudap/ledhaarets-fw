@@ -295,7 +295,8 @@ Result (procedure above; `SOURCE_DATE_EPOCH=1763337600`):
 | JC4020 | `v7.11b` | `85f7e4572ff671bbd50ef37afc771337865ff933` | — (no code change) |
 | JC6432 | `v7.11b` | `c05c1479a22866d3e9ac977d533ed495c9ec0636` | `d6342b4`   |
 
-7.11 was not published; `v7.11b` is the build to be published. In JC6416 and JC4020 `v7.11`, `v7.11a` and
+7.11 was not published; `v7.11b` is the build to be published. Published to the server as 7.11 on 7.12.2026,
+built from the commits above. In JC6416 and JC4020 `v7.11`, `v7.11a` and
 `v7.11b` are the same commit (the Sync 8 commits above). In JC6432 `v7.11b` = `main` = `origin/main`
 (`git ls-remote`); `v7.11a` (`8e8ebf9e3b8d225943e8d7f8e38d8551331a7088`) exists only in the local production
 repo. JC6432 commits after `v7.11`: `8e8ebf9` (7.11a, color fix), `a35e2fe` (`colorDown` index 76 → 77),

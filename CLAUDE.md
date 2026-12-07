@@ -4,8 +4,9 @@
 
 Refactor workspace for the ESP32 firmware of the LED Haarets clocks (JC6416, JC4020, JC6432).
 **This is not production.** Production firmware lives in separate projects at
-`C:\Users\yeuda\Dev\<model>_latest` (latest version in the field: 7.10, tag `v7.10`; current sync base: tag
-`v7.11b`, 7.11 in preparation, not yet published) and is built and published only by `ledhaarets-build/build_tool.py` (`C:\Users\yeuda\myProjects\JewishClock\ledhaarets-build`). Nothing from
+`C:\Users\yeuda\LedHaarets\FW\<model>_latest` (latest version in the field: 7.11, published 7.12.2026; JC6432 from
+tag `v7.11b`, JC6416 / JC4020 from `v7.11` = `v7.11b`; current sync base: tag `v7.11b`) and is built and published
+only by the build tool `build_tool.py` (`C:\Users\yeuda\LedHaarets\BuildTool`, formerly `ledhaarets-build`). Nothing from
 this repo reaches the field until the user explicitly declares it the new production.
 
 Always reply to the user in Hebrew, even when the code, tool output or recent messages are
@@ -107,7 +108,7 @@ the owner and recorded in refactor-log. Otherwise behavior stays identical.
   rest is reset, and a generation key is written. The migration is safe to run again. Before OTA
   the app keeps a backup of the same data, as a safety net, and guides the new setup with a wizard.
 - The app checks `MAX_SUPPORTED_FW_MAJOR` and shows an "app update required" banner. This check
-  goes into the app before the new generation is released. Downgrade is not offered to users,
+  is in the app since 3.3.0 (in the stores since 7.12.2026). Downgrade is not offered to users,
   only as a support action.
 - The legacy checks in the app and `docs/contracts/ble.md` §9 are removed when the new generation
   is released.
@@ -165,7 +166,7 @@ Only the user changes the current stage.
   behavior-identical.
 - Never mix a move and a content change in one step.
 - Never touch anything outside this repository, especially the production projects and
-  `ledhaarets-build`.
+  the build tool (`LedHaarets\BuildTool`).
 - Never flash, upload, or talk to hardware: no upload targets, no `esptool`, no serial
   monitor. The user flashes test clocks.
 - Never run `build_tool.py` or anything that uploads to the server.

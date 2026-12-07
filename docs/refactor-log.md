@@ -2087,6 +2087,7 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   - The app checks `MAX_SUPPORTED_FW_MAJOR` and shows an "app update required" banner. This check
     goes into the app before the new generation is released. Downgrade is not offered to users,
     only as a support action.
+    Done: the check is in the app since 3.3.0, in the stores (Apple and Android) since 7.12.2026.
   - The legacy checks in the app and `docs/contracts/ble.md` §9 are removed when the new
     generation is released.
   - Until then, the current contract rule applies.
