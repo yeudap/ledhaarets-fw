@@ -52,8 +52,10 @@ report it. Do not "fix" either side.
   (preference classification by layer), `notes.md` (the owner's answers on intent and
   constraints — the source of truth for "why", read it before proposing structure).
 - `docs/refactor-log.md` — one entry per approved step, plus a "Findings" section.
-- `docs/environment.md` — background snapshot of the LED Haarets environment (exported
-  14/10/2026). Context only; the code is the source of truth.
+- `../docs/environment.md` (shared, in `C:\Users\yeuda\LedHaarets\docs`) — background snapshot of
+  the LED Haarets environment (exported 14/10/2026). Context only; the code is the source of truth.
+- `../docs/protocol-map.md` (shared) — for each BLE command, the app sender and the firmware
+  handler, with links to `docs/contracts/ble.md`.
 - No `baseline/` folder. The reference for each step is built at the start of that step
   (`pio run` before editing; `firmware.bin`, build log and `nm` output saved in the scratchpad).
 - `tools/compare_bins.py` — compares two firmware images and labels where they differ.
@@ -166,7 +168,9 @@ Only the user changes the current stage.
   behavior-identical.
 - Never mix a move and a content change in one step.
 - Never touch anything outside this repository, especially the production projects and
-  the build tool (`LedHaarets\BuildTool`).
+  the build tool (`LedHaarets\BuildTool`). Exception: in a session started in
+  `C:\Users\yeuda\LedHaarets`, the shared `CLAUDE.md` there defines what may be edited (the app per
+  `App/CLAUDE.md`, and the shared `docs/`); production `FW/` and `BuildTool/` stay read-only.
 - Never flash, upload, or talk to hardware: no upload targets, no `esptool`, no serial
   monitor. The user flashes test clocks.
 - Never run `build_tool.py` or anything that uploads to the server.
