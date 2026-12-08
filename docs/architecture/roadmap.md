@@ -89,6 +89,21 @@
 
 אותו קוד BLE בכל הדגמים. ההבדלים בין הדגמים יעברו לשכבות שמתחת (למשל הטקסטים ב-JC4020, F3).
 
+### תיעוד וניקוי בפרוטוקול (ממיפוי הפרוטוקול, 8.12.2026)
+
+המקור: `C:\Users\yeuda\LedHaarets\docs\protocol-map.md`, "Notes from the mapping".
+
+- **תיעוד פקודות COUNTDOWN ב-`ble.md`** (TIME ‏0x03–0x05: ‏`TIME_OP_COUNTDOWN_SET`, `_STOP`, `_GET`):
+  - **מימוש:** רק בקושחה של PO6416 (`C:\Users\yeuda\Dev\PO6416`, `BLE/Countdown.cpp`, `handleTime`).
+  - **JC:** הקושחה עונה `UNKNOWN_OPCODE`.
+  - **אפליקציה:** הקבועים ב-`lib/config/core_protocol.dart`; לשונית הטיימר מופיעה רק בפרופיל `po6416`.
+  - **לקבוע:** הרחבה של PO6416 בתוך `ble.md`, או חוזה נפרד ל-PO6416.
+- **ניקוי באפליקציה:**
+  - `lib/config/ble_protocol_codes.dart` (`BleProtocolCodes`): קודי הטקסט הישנים (0xF8…), לא בשימוש בשום
+    מקום. הקובץ ברשימת קבצי החוזה ב-`App/CLAUDE.md`, ולכן ההסרה דורשת אישור ועדכון של הרשימה.
+  - `BleLocationMixin.resetLocationToDefault`: בלי קוראים.
+  - **השפעה:** באפליקציה בלבד; אין שינוי בקושחה או בחוזה. עם ההסרה מעדכנים את `protocol-map.md`.
+
 ### תיקיות לפי שכבה (שלב 1)
 
 העברת קבצים, שינוי שמות ועדכון includes בלבד, באותה פריסה בשלושת הדגמים. נדחה כרגע.
