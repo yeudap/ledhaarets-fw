@@ -22,8 +22,7 @@ void initDisplay(){
         Serial.println("****** ERROR! I2S memory allocation failed ***********");
     dma_display->setBrightness8(128);
     dma_display->clearScreen();
-    display = new VirtualMatrixPanel_T<PANEL_CHAIN_TYPE>(VDISP_NUM_ROWS, VDISP_NUM_COLS, PANEL_RES_X, PANEL_RES_Y);
-    display->setDisplay(*dma_display);
+    display = new VirtualMatrixPanel_T<PANEL_CHAIN_TYPE>(*dma_display, VDISP_NUM_ROWS, VDISP_NUM_COLS, PANEL_RES_X, PANEL_RES_Y);
 
 }
 static void dumpMem(const char* tag){
