@@ -16,7 +16,6 @@
 // ──────────────────────────────────────────────────────────────────
 
 #include "OtaProtocol.h"
-#include <mbedtls/md5.h>
 #include <Logic.h>
 #include <esp_task_wdt.h>
 

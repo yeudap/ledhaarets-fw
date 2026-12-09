@@ -20,7 +20,7 @@
 #include "Fonts/number25.h"
 #include "Fonts/number25d.h"
 #include "Fonts/ariel10.h"
-#include "../../../../.pio\libdeps\esp32dev\Adafruit GFX Library\Fonts\FreeSansBold9pt7b.h"
+#include <Fonts/FreeSansBold9pt7b.h>
 
 enum Align {LEFT, CENTER, RIGHT};
 const int numOfFonts = 5;
