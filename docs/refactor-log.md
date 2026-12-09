@@ -2084,10 +2084,19 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   NVS, תצוגה, ריצה של כ-4 שעות בלי דליפה, OTA מ-9.0.0 ומ-6.12.0, ואין rollback אחרי שתי הפעלות מחדש. כולם
   עברו. אחרי BLE פנויים 48,488 בתים לעומת 72,684 (הפרש של 24,196). הפירוק והמרווח ב-`toolchain.md` §7. נמצאו F40
   ו-F41.
+- **U5** (`79a8197` JC6416, `37462eb` JC4020, `174b716` JC6432): F40. הוסרה הקריאה ל-`esp_task_wdt_reset()`
+  ב-`OtaProtocol::_workerTaskLoop`, יחד עם `#include <esp_task_wdt.h>` שכבר לא בשימוש. ההתנהגות כמו ב-7.x,
+  בלי השורה ב-serial (החלטת הבעלים, 9.12.2026).
+  - אימות מול ייחוס שנבנה לפני הצעד: ב-`nm` רק `_workerTaskLoop` משתנה (0x19e → 0x19c), ובפירוק הוסרה רק
+    הקריאה.
+  - גודל ה-bin לא השתנה. אזהרות `OtaProtocol` זהות לבסיס.
+  - המחרוזות, `prefs_contract.py check` ו-`gen_deps_doc.py check` תקינים.
+  - בדיקת OTA בשעון: `toolchain.md` §8, בדיקה 7.
+  - רישום ה-worker ב-watchdog: P22.
 - **U3** (מסמכים): `toolchain.md` (חדש), חוזה 7 ובדיקה 1 ב-`CLAUDE.md`, פרק שרשרת הכלים ב-`baseline.md`,
   כאן: הרשומה הזו, "Decisions", "Planned for next production release", P18, P19, F36, F37, F38, ו-F39 (נמצא
   בסיווג האזהרות של JC6432).
-- **הבא:** החלטות הבעלים על F40 ו-F41; מטריצת בדיקות השעון (`toolchain.md` §8); הצעד של `find_boot_app0` בכלי הבנייה (באישור
+- **הבא:** פירוק 11KB הזיכרון שלא זוהו (U4, בסביבה `esp32dev_debug` עם `LH_DEBUG`); מטריצת בדיקות השעון (`toolchain.md` §8); הצעד של `find_boot_app0` בכלי הבנייה (באישור
   הבעלים); דף הוראות המעבר לפרודקשן בסוף.
 
 ### Decisions
@@ -2611,9 +2620,24 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
      (`esp_core_dump_image_erase`).
   3. דוח התמיכה (`roadmap.md`, "אבחון ותמיכה", מסלול ג) קורא את הסיכום ב-BLE, יחד עם `esp_reset_reason`.
   4. בצד שלנו: מזהים את ה-ELF לפי ה-SHA-256, ומפענחים את הכתובות עם `addr2line`.
+  5. ניקוי חד-פעמי אחרי המעבר לדור החדש (הבעלים, 9.12.2026): מוחקים את מחיצת ה-core dump פעם אחת, למשל
+     בהגירה של העלייה הראשונה. כך השורה של F41 לא מופיעה בכל עלייה, ו-dump חדש, אם יהיה, יהיה מהגרסה החדשה.
 - **השפעה:** פקודת קריאה חדשה ב-BLE (שינוי חוזה, בדור החדש). מגדיל את קוד הקושחה במעט. לא משנה את המחיצות.
   שייך למסלולים ב ו-ג של "אבחון ותמיכה".
 - **סטטוס:** רעיון פתוח.
+
+### P22 — רישום ה-worker של ה-OTA ב-watchdog (רעיון לתכנון ה-OTA בדור החדש)
+
+- **עכשיו:** `OTA_Worker` לא תחת watchdog. ה-TWDT בודק רק את ה-idle task של CPU0. הקריאה ל-`esp_task_wdt_reset`,
+  שלא עשתה כלום, הוסרה ב-U5 (F40).
+- **למה:** worker שנתקע (למשל ב-`Update.write`) משאיר את השעון במסך העדכון. היום רק הבדיקה של 5 שניות בלי
+  נתונים, בתוך הלולאה של ה-worker, מגינה, וגם היא רק כשהלולאה רצה.
+- **מוצע:** `esp_task_wdt_add(NULL)` בתחילת `_workerTaskLoop` ו-`esp_task_wdt_delete(NULL)` לפני
+  `vTaskDelete`. `esp_task_wdt_reset()` בכל סיבוב של הלולאה, גם בלי חבילה (היא מתעוררת כל 100ms). לוודא שזמן
+  הכתיבה ל-flash הארוך ביותר רחוק מ-5 שניות.
+- **השפעה:** התנהגות חדשה: panic ואתחול באמצע עדכון אם ה-worker תקוע 5 שניות. כלום לא נצרב, והגרסה הקודמת
+  עולה. לא משנה את פרוטוקול ה-OTA.
+- **סטטוס:** החלטת הבעלים (9.12.2026): רעיון לתכנון ה-OTA בדור החדש, לא בשדרוג.
 
 ## Findings
 
@@ -2626,8 +2650,9 @@ fixed in production `v7.10` and synced in Sync 7, were removed then; their text 
 `edaea7b` (fixed in production 7.11 as well). F29, fixed in production `v7.11` and synced in Sync 8, was
 removed then; its text is in git at `bb8b706`. F34 was found and fixed before the 7.11 release; it is
 recorded only in the Sync 8 entry ("Steps", "Production ports"). The two issues fixed in production before
-Sync 9 (the `colorDown` index, `SetDateFormat`) got no number; they are in the Sync 9 entry. Numbers are not
-reused.
+Sync 9 (the `colorDown` index, `SetDateFormat`) got no number; they are in the Sync 9 entry. F40, fixed in
+U5 on branch `toolchain-upgrade` (production 7.11 still has the call, silently), was removed then; its text
+is in git at `9b88825`. Numbers are not reused.
 
 ### F3 — JC4020: TEXT write and display over BLE are disabled
 
@@ -2988,23 +3013,6 @@ scope).
   בפסח), כדי שהלקוחות יספיקו לעדכן.
 - **סטטוס:** פתוח. החלטת הבעלים (9.12.2026): מתועד וממתין לטיפול; לא בשדרוג, תיקון נקודתי בהמשך.
 - **דגמים:** JC6432 (ב-JC6416 וב-JC4020 אין את הסט הזה); גם בפרודקשן 7.11.
-
-### F40 — `esp_task_wdt_reset` נקרא מ-task שלא רשום ב-watchdog (שדרוג שרשרת הכלים, U4)
-
-- **איפה:** `OtaProtocol::_workerTaskLoop` (`BLE/OtaProtocol.cpp`) קורא ל-`esp_task_wdt_reset()` אחרי כל חבילה
-  ("Feed watchdog"). ה-task `OTA_Worker` (`_startWorkerTask`) לא נרשם ב-TWDT (`esp_task_wdt_add`). זו
-  הקריאה היחידה ל-TWDT בשלושת הדגמים; הספריות לא קוראות לו, ו-`loopTask` של הליבה מאכיל רק אחרי
-  `enableLoopWDT()`, שלא נקרא בקוד שלנו.
-- **התנהגות:** בשתי הליבות הקריאה מחזירה `ESP_ERR_NOT_FOUND` ולא עושה כלום. ב-IDF 4.4 בשקט. ב-IDF 6.1.1 היא
-  גם מדפיסה `E task_wdt: esp_task_wdt_reset(707): task not found`. ה-worker לא היה תחת watchdog אף פעם. ה-TWDT
-  בשתי הליבות בודק רק את ה-idle task של CPU0 (`ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0`, 5 שניות, panic).
-- **השפעה:** ב-7.x אין. ב-9.0.0 נוספת שורת שגיאה ב-serial לכל חבילת OTA. במדידה של U4 מהירות ה-OTA לא
-  השתנתה.
-- **רצוי:** ממתין להחלטת הבעלים. האפשרויות: להסיר את הקריאה (ואת `#include <esp_task_wdt.h>`), וזו בדיוק
-  ההתנהגות של 7.x בלי השורה ב-serial; או לרשום את ה-worker. רישום הוא התנהגות חדשה: panic אם ה-worker לא
-  חוזר ללולאה במשך 5 שניות.
-- **סטטוס:** פתוח.
-- **דגמים:** שלושתם; גם בפרודקשן 7.11, שם בלי הדפסה.
 
 ### F41 — core dump ישן נכשל בבדיקה בעלייה של 9.0.0 (שדרוג שרשרת הכלים, U4)
 
