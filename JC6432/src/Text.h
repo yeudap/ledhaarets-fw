@@ -24,7 +24,7 @@
 #include "Fonts/number37.h"
 #include "Fonts/number35.h"
 #include "Fonts/number35d.h"
-#include "../../../../.pio\libdeps\esp32dev\Adafruit GFX Library\Fonts\FreeSansBold9pt7b.h"
+#include <Fonts/FreeSansBold9pt7b.h>
 
 enum Align {LEFT, CENTER, RIGHT};
 const int numOfFonts = 3;
