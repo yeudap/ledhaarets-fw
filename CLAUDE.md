@@ -34,8 +34,13 @@ even if it looks like a pure rename or move.
    not stamped into `esp_app_desc_t`.
 6. **Flash layout** — `default_16MB.csv` (6.25MB per OTA slot), flash `dio / 80m / 16MB`.
    The app image must fit one OTA slot.
-7. **Toolchain** — `espressif32 @ 6.12.0`, Arduino-ESP32 2.0.17, `gnu++17`, pinned
-   `lib_deps`. Never upgrade platform or libraries as part of a refactor step.
+7. **Toolchain** — `espressif32 @ 9.0.0` (Arduino-ESP32 4.0.0, ESP-IDF 6.1.1, GCC 15.2.0), the C++
+   standard from the framework (`gnu++2a`), no `platform_packages`, pinned `lib_deps` (Adafruit GFX
+   2.0.0, HUB75 3.1.3, NimBLE-Arduino 2.6.0). Owner's decision of 9.12.2026 (contract change, steps
+   U1–U2 on branch `toolchain-upgrade`). Production stays on `espressif32 @ 6.12.0` / Arduino-ESP32
+   2.0.17 until the owner declares the upgrade production; cable installs keep the IDF 4.4
+   bootloader. Details, compatibility checks and the warning baseline: `docs/toolchain.md`. Never
+   upgrade platform or libraries as part of a refactor step.
 
 Reference snapshots of contracts live in `docs/contracts/`: the BLE contract (`ble.md`, with
 preference indexes and defaults) and the preference contract baselines (`prefs/`). The NVS, OTA,
@@ -52,6 +57,8 @@ report it. Do not "fix" either side.
   (preference classification by layer), `notes.md` (the owner's answers on intent and
   constraints — the source of truth for "why", read it before proposing structure).
 - `docs/refactor-log.md` — one entry per approved step, plus a "Findings" section.
+- `docs/toolchain.md` — the toolchain upgrade (contract 7): versions, compatibility checks with field
+  clocks, the warning baseline, the memory measurement and the clock test matrix.
 - `../docs/environment.md` (shared, in `C:\Users\yeuda\LedHaarets\docs`) — background snapshot of
   the LED Haarets environment (exported 14/10/2026). Context only; the code is the source of truth.
 - `../docs/protocol-map.md` (shared) — for each BLE command, the app sender and the firmware
@@ -200,10 +207,11 @@ Only the user changes the current stage.
 
 ## Verification after every step
 
-1. `pio run` succeeds for every env of every affected project, with no new warnings.
+1. `pio run` succeeds for every env of every affected project, with no warnings beyond the warning
+   baseline (`docs/toolchain.md` §6).
 2. Stage 1 steps: compare the symbol table with the reference built at the start of the step
    (`xtensa-esp32-elf-nm -C --size-sort .pio/build/<env>/firmware.elf`, from PlatformIO's
-   `toolchain-xtensa-esp32` package). Function symbols and sizes must match. Small
+   `toolchain-xtensa-esp-elf` package; `toolchain-xtensa-esp32` for builds on `espressif32 @ 6.12.0`). Function symbols and sizes must match. Small
    `.rodata` differences from `__FILE__` strings are expected; report them. File moves change
    debug info, so the expectation in item 4 applies, except for those `__FILE__` differences,
    which also show as code/data in `compare_bins.py` and in the stripped ELF.

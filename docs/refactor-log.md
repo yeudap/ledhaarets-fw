@@ -2061,6 +2061,33 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
   model" (`getZriha`); a correction in `pref-table-mapping.md` §1.5 (`upLine`). Next: the owner's review of
   the page row by row, on the desired behavior.
 
+### שדרוג שרשרת הכלים (שינוי חוזה 7; ענף `toolchain-upgrade`)
+
+החלטות הבעלים: "Decisions", "שדרוג שרשרת הכלים". פירוט טכני, בדיקות התאימות, בסיס האזהרות, מדידת הזיכרון
+ומטריצת בדיקות השעון: `docs/toolchain.md`.
+
+- **שלב A** (אבחון, בלי commit): בנייה של שלושת הדגמים עם שינוי ב-`platformio.ini` בלבד. ארבע שבירות: נתיב
+  יחסי לגופן של GFX ב-`.pio/libdeps` (`Text.h`), `mbedtls/md5.h` שלא קיים ב-IDF 6 (`BLE/OtaProtocol.cpp`),
+  `esp_efuse_mac_get_default` בלי `esp_mac.h` (`BLE/CoreService.cpp`, `Screens/VersionScreen.cpp`), והבנאי של
+  `VirtualMatrixPanel_T` ב-HUB75 3.1 (JC6432 `Display.cpp`). בדיקות קריאה בלבד לפני U1 (SRAM1 כ-IRAM, תאימות
+  ה-bootloader הישן, סימון האפליקציה כתקינה, `spi_flash_mode`): כולן עברו (`toolchain.md` §2).
+- **U1** (`f2fef63` JC6416, `7847080` JC4020, `9d72fc3` JC6432): שלושת תיקוני ה-include, תקפים בשתי שרשראות
+  הכלים; הבנייה נשארה על 6.12.0. ניטרלי בבינארי על 6.12.0 מול ייחוס שנבנה לפני הצעד. להודעות ה-commit של U1
+  אין שורה ריקה אחרי הכותרת; הבעלים החליט להשאיר אותן.
+- **U2** (`908fc10` JC6416, `68ed194` JC4020, `a0448d0` JC6432): `platformio.ini` (הפלטפורמה, `lib_deps`,
+  הסרת `platform_packages` והדגלים המתים של התקן), ובנאי `VirtualMatrixPanel_T` ב-JC6432 `Display.cpp` (מקבל
+  את `dma_display` בבנאי, במקום `setDisplay`). 0 שגיאות בשלושתם; גדלים ו-RAM ב-`toolchain.md` §3; טבלת
+  המחיצות זהה; `esp_app_desc_t` תקין (מודל וגרסה במקומם); `prefs_contract.py check` ו-`gen_deps_doc.py check`
+  תקינים; מחרוזות החוזה (7 UUID, מפתחות NVS, `LEDHAARETS`) קיימות. ההבדלים בסמלים של הקוד שלנו מוסברים
+  (מהקומפיילר החדש, לא משינוי קוד).
+- **U4** (מדידת זיכרון, JC6432, 6.12.0 מול 9.0.0): שתי בניות מוכנות עם טלאי מדידה שלא נכנס ל-repo. ממתין
+  למדידה של הבעלים; המספרים יתווספו ל-`toolchain.md` §7.
+- **U3** (מסמכים): `toolchain.md` (חדש), חוזה 7 ובדיקה 1 ב-`CLAUDE.md`, פרק שרשרת הכלים ב-`baseline.md`,
+  כאן: הרשומה הזו, "Decisions", "Planned for next production release", P18, P19, F36, F37, F38, ו-F39 (נמצא
+  בסיווג האזהרות של JC6432).
+- **הבא:** מספרי U4; מטריצת בדיקות השעון (`toolchain.md` §8); הצעד של `find_boot_app0` בכלי הבנייה (באישור
+  הבעלים); דף הוראות המעבר לפרודקשן בסוף.
+
 ### Decisions
 
 - **Flash check when the image is not identical** (owner's decision, 2a.3.3; applies to 2a.4 and
@@ -2237,11 +2264,34 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
       three models before and after).
     - The menus narrower than these ranges (height −200..990, time zone −12..12, `nerot` 0..60) stay as
       they are for now (P3, P4).
+- **שדרוג שרשרת הכלים** (החלטות הבעלים, 9.12.2026; שינוי חוזה 7; פירוט ב-`docs/toolchain.md`):
+  - יעד: espressif32 9.0.0 (Arduino-ESP32 4.0.0, ESP-IDF 6.1.1, GCC 15.2.0), Adafruit GFX 2.0.0, HUB75 3.1.3,
+    NimBLE-Arduino 2.6.0, בלי `platform_packages`. בשלושת הדגמים, ב-repo הזה בלבד; הפרודקשן לא משתנה עד
+    שהכול עובר, ואז מעבר ידני ("Planned for next production release").
+  - תקן ה-C++ בא מהליבה: `gnu++2a` (C++20). ה-`cpp_flags` של הליבה מכילים `-std=gnu++26` ואחריו
+    `-std=gnu++2a`, והאחרון קובע. הדגלים המתים (`build_unflags = -std=gnu++11`, `-std=gnu++17`) הוסרו ב-U2.
+  - ההתקנה בכבל (installer של כלי הבנייה) ממשיכה לצרוב את ה-bootloader הישן (IDF 4.4) מה-`conf` של כלי
+    הבנייה, ולא את זה שנבנה ב-9.0.0. כך שתי האוכלוסיות (שעונים מהשטח ושעונים חדשים) נשארות עם אותו
+    bootloader.
+  - אזהרות: לא מתקנים בשדרוג, רק רושמים. הרשימה המלאה היא בסיס האזהרות החדש (`docs/toolchain.md` §6); "בלי
+    אזהרות חדשות" בבדיקה 1 נמדד מולו. שלוש נרשמו כ-Findings עם ההשפעה בשעון (F36, F37, F38) ויתוקנו בהמשך
+    כתיקונים נקודתיים, כמו F24 ו-F25. רביעית (F39) נמצאה בסיווג המלא, אחרי ההחלטה.
+  - מדידת הזיכרון (U4): הקריאות למדידה מאחורי דגל בנייה של גרסת דיבאג בלבד, לא commit ו-revert. השם של
+    הדגל וה-env ייקבעו אחרי המדידה, בהתאם ל-Logger המתוכנן (`roadmap.md`, "אבחון ותמיכה").
+  - `find_boot_app0` בכלי הבנייה (מחוץ ל-repo הזה) ייקשר לגרסת הליבה של הפרויקט: צעד נפרד אחרי U3, באישור
+    הבעלים.
 
 ## Planned for next production release
 
 Decided by the owner. To be done outside this repo, then ported here with the next sync.
-Nothing planned.
+
+- **שדרוג שרשרת הכלים (כיוון הפוך: מה-repo לפרודקשן; ממתין).** תיקוני ה-include של U1 (`f2fef63` /
+  `7847080` / `9d72fc3`) ושינויי U2 נכנסים לפרודקשן רק יחד, אחרי שכל השדרוג עובר את כל הבדיקות, כולל
+  בדיקות השעון (`docs/toolchain.md` §8). הבעלים מעביר ידנית, לפי דף הוראות שיוכן בסוף. עד אז הפרודקשן
+  נשאר על espressif32 6.12.0 בלי שינוי.
+- **לפני ש-U1 נכנס לפרודקשן:** לבנות מחדש במחשב הזה את בסיס ההשוואה של הפרודקשן (7.11 / `v7.11b`). ליבת
+  2.0.17 נמצאת עכשיו בתיקייה אחרת, והנתיב נכנס לבינארי דרך `__FILE__` (+336 בתים, P19), ולכן בסיס שנבנה
+  קודם או במחשב אחר אינו בר השוואה.
 
 ## Improvement proposals (P#)
 
@@ -2508,6 +2558,32 @@ decision**; refactor steps stay behavior-identical. Numbers are not reused.
   BLE or NVS contract); a firmware change, for the owner's decision.
 - **Decided (owner, 3.12.2026; "Decisions", "The place rows"):** the range of `ofek` is 0 to the number of
   entries in `places[]` minus 1, derived at compile time, as suggested; implemented with 2b.3. Closed.
+
+### P18 — לסמן את האפליקציה כתקינה רק אחרי שהתצוגה וה-BLE עלו (רעיון של הבעלים, לדור החדש)
+
+- **עכשיו:** `initArduino` (בליבת Arduino, זהה ב-2.0.17 וב-4.0.0) מסמן אפליקציה חדשה כתקינה מיד בעלייה:
+  `verifyRollbackLater()` מחזירה `false`, ואם המצב `PENDING_VERIFY` נקראות `verifyOta()` ואחריה
+  `esp_ota_mark_app_valid_cancel_rollback()`. `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` דלוק בשתי הליבות. לכן
+  חזרה לתמונה הקודמת קורית רק אם התמונה החדשה קורסת לפני `setup`. תמונה שעולה ונתקעת אחר כך (תצוגה,
+  BLE) נשארת.
+- **למה:** אין עדכון בכבל. תמונה שמשביתה את ה-BLE משאירה את השעון בלי דרך להתעדכן.
+- **מוצע:** בדור החדש (major 8): לדרוס את `verifyRollbackLater()` כך שתחזיר `true`, ולקרוא ל-
+  `esp_ota_mark_app_valid_cancel_rollback()` רק אחרי שהתצוגה אותחלה וה-BLE מפרסם (אפשר גם אחרי זמן קבוע
+  בלי קריסה). כשל לפני הנקודה הזו, או אתחול (watchdog), מחזיר את ה-bootloader לתמונה הקודמת.
+- **השפעה:** לא משנה את פרוטוקול ה-OTA ולא את טבלת המחיצות. הבדיקה פועלת רק כשהיא בתוך התמונה שמותקנת,
+  כלומר מהעדכון שאחרי הגרסה שמכניסה אותה. דורש בדיקת שעון עם תמונה שנכשלת בכוונה. פתוח; להחלטת הבעלים.
+
+### P19 — בנייה שחוזרת על עצמה בין מחשבים ונתיבים (`-ffile-prefix-map`, רעיון פתוח)
+
+- **עכשיו:** `__FILE__` בכותרות של הליבה ושל הספריות (`assert`, `log_x` וכו') מכניס לבינארי את הנתיב המלא:
+  תיקיית המשתמש ושם תיקיית החבילה. אותו מקור שנבנה במחשב אחר או בנתיב אחר נותן תמונה אחרת. דוגמה מהשדרוג:
+  אחרי התקנת espressif32 9.0.0, ליבת 2.0.17 עברה לתיקייה `framework-arduinoespressif32@3.20017.241212+sha.dcc1105b`
+  (28 תווים יותר), ותמונת 6.12.0 גדלה ב-336 בתים (12 מופעים × 28) בלי שינוי קוד (`docs/toolchain.md` §4).
+- **למה:** השוואות בין המחשב הזה, כלי הבנייה ומחשבים אחרים, ובסיס ההשוואה של הפרודקשן.
+- **מוצע:** `-ffile-prefix-map=<packages>=<קבוע>` ו-`-fmacro-prefix-map=<packages>=<קבוע>` (וגם לתיקיית
+  הפרויקט), ב-`build_flags` או ב-`extra_scripts`.
+- **השפעה:** משנה את הבינארי (המחרוזות), ולכן צעד נפרד בעתיד אם יוחלט, ב-repo ובפרודקשן יחד, עם בסיס השוואה
+  חדש. לא משנה חוזה. פתוח; לא הוחלט.
 
 ## Findings
 
@@ -2823,6 +2899,62 @@ scope).
 - **Desired** (owner, 3.12.2026): with `dateFormat` = 8 the frame covers only the Hebrew date.
 - **Status:** open, not done. Found in the display mapping (§4.2); JC6432 got its frames per layout in 7.11a.
 - **Models:** JC6416.
+
+### F36 — השוואת `getBircatHashanim()` למחרוזת `""` היא השוואת מצביעים (שדרוג שרשרת הכלים)
+
+- **איפה:** `MainState::infoSetRegularDay` (`States/MainStateInfoSets.cpp`, JC6416 ו-JC4020, פעמיים בכל אחד),
+  `MainState::infoSet_1_RegularDay` (`States/MainStateInfoSets1.cpp`, JC6432) ו-`MainState::infoSet_2_RegularDay`
+  (`States/MainStateInfoSets2.cpp`, JC6432, פעמיים): `if(dayInfo.getBircatHashanim() != "")`.
+  `DayInfo::getBircatHashanim` מחזירה `const char*`: אחת המחרוזות של `strings`, או `""` כשאין ברכת השנים.
+  נמצא באזהרת `-Waddress` של הקומפיילר החדש ("comparison with string literal results in unspecified
+  behavior"); הקומפיילר הישן לא הדפיס אותה כי לא נבנה עם `-Wall`.
+- **השפעה:** ההשוואה היא בין שתי כתובות: ה-`""` שב-`DayInfo.cpp` וה-`""` שבקובץ הקורא. היא נכונה רק אם
+  ה-linker ממזג את שתי המחרוזות לכתובת אחת. הוא עושה זאת בדרך כלל (קטעי `.rodata.str` ניתנים למיזוג), אבל
+  השפה לא מבטיחה זאת. אם לא ימוזגו, התנאי תמיד אמת, וביום בלי ברכת השנים השעון מציג את חצי השורה של "משיב
+  הרוח / מוריד הטל" וחצי שורה ריק, במקום שורה מלאה (או "שבת ראש חודש"). לא נבדק בשעון באיזו בנייה זה קורה.
+- **רצוי:** בדיקה של תוכן ולא של כתובת, למשל `getBircatHashanim()[0] != '\0'`.
+- **סטטוס:** פתוח. החלטת הבעלים (9.12.2026): לא מתקנים בשדרוג; תיקון נקודתי בהמשך, כמו F24 ו-F25.
+- **דגמים:** שלושתם; גם בפרודקשן 7.11.
+
+### F37 — JC6432: אובייקט `Zman` מועבר ל-`%s` ב-`sprintf` (שדרוג שרשרת הכלים)
+
+- **איפה:** `MainState::infoSet_1_Hametz` ו-`MainState::infoSet_1_Hametz1` (`States/MainStateInfoSets1.cpp`):
+  `sprintf(strAll, "%s :%s", dayInfo.sofZmanTfilaMga, strings.sofZmanAchilatHametz)`, ובשני
+  `dayInfo.sofZmanBeiurHamez`. הארגומנט הראשון הוא `Zman` (מחלקה: שעות, דקות, שניות ו-`totalSec`), לא
+  `char*`. נמצא באזהרת `-Wformat` של הקומפיילר החדש. בפרודקשן מ-`992c346` (9.6.2026, "two lines"), כלומר אחרי
+  פסח תשפ"ו: הקוד עוד לא רץ בשטח.
+- **השפעה (צפויה, לא נבדקה בשעון):** התנהגות לא מוגדרת. `sprintf` קורא את ארבעת הבתים הראשונים של `Zman`
+  (שעה, דקה, שנייה ובית ריפוד) ככתובת. זו כמעט תמיד כתובת לא חוקית, ולכן צפויה קריסה (`LoadProhibited`)
+  ואתחול. אם בית הריפוד מקרי יוצא כתובת חוקית, יוצג זבל. הסט מוצג בערב פסח בין 1:00 ל-13:00 כש-`moadim` = 1
+  (`flaginfoSet_1_Hametz` / `flaginfoSet_1_Hametz1`), כך שבחלון הזה צפויות קריסות חוזרות בכל פעם שסבב
+  המידע מגיע לסט. JC6416 ו-JC4020 מציגים את שני הסטים האלה בקוד אחר, בלי הבעיה.
+- **רצוי:** לעצב את הזמן כמו בשאר הסטים (`Zman::toString` למחרוזת זמנית, ואותה ל-`%s`). לתקן לפני ערב פסח
+  תשפ"ז (אפריל 2027).
+- **סטטוס:** פתוח. החלטת הבעלים (9.12.2026): לא מתקנים בשדרוג; תיקון נקודתי בהמשך. דחוף לפי התאריך שלמעלה.
+- **דגמים:** JC6432; גם בפרודקשן 7.11.
+
+### F38 — `initPlace`: הבדיקה `idx<0` תמיד שקר (שדרוג שרשרת הכלים)
+
+- **איפה:** `initPlace` (`DB/Place.cpp`): `uint8_t idx = dataPrefs.place.ofek; if(idx<0 || idx>=numOfOfeks)`.
+  נמצא באזהרת `-Wtype-limits` של הקומפיילר החדש.
+- **השפעה:** אין. `idx` הוא `uint8_t` ולא יכול להיות שלילי; החלק `idx>=numOfOfeks` מכסה כל ערך לא חוקי.
+  רק קוד מת.
+- **רצוי:** להסיר את `idx<0`.
+- **סטטוס:** פתוח. החלטת הבעלים (9.12.2026): לא מתקנים בשדרוג; תיקון נקודתי בהמשך.
+- **דגמים:** שלושתם; גם בפרודקשן 7.11.
+
+### F39 — JC6432: בימים 1–6 של העומר סבב המידע מציג מסך ריק (שדרוג שרשרת הכלים)
+
+- **איפה:** `MainState::flaginfoSet_1_Omer1` (`States/MainStateInfoSets1.cpp`): `f && dayInfo.omer >= 7;` היא
+  פקודה בלי השפעה (חסר `f =`), ולכן התנאי `omer >= 7` לא חל והסט מוצג בכל ימי העומר. נמצא באזהרת
+  `-Wunused-value` של הקומפיילר החדש, בסיווג בסיס האזהרות (`docs/toolchain.md` §6), אחרי שהבעלים קבע את
+  F36–F38. בפרודקשן מ-`21087bd` (9.6.2026, "618"), כלומר אחרי העומר של תשפ"ו: עוד לא נראה בשטח.
+- **השפעה:** `infoSet_1_Omer1` מציג את השורה השנייה של `DayInfo::getOmer` ("שהם ... שבועות ... ימים"). בימים
+  1–6 השורה הזו ריקה בכל העדות (`line2_base` / `line2_baladi`), ולכן בסבב המידע יש מסך מידע ריק בכל פעם שהסבב
+  מגיע לסט.
+- **רצוי:** `f = f && dayInfo.omer >= 7;`, כמו שהקוד מתכוון. לתקן לפני העומר של תשפ"ז (אפריל 2027).
+- **סטטוס:** פתוח; להחלטת הבעלים (לפי מדיניות האזהרות: תיקון נקודתי בהמשך, לא בשדרוג).
+- **דגמים:** JC6432 (ב-JC6416 וב-JC4020 אין את הסט הזה); גם בפרודקשן 7.11.
 
 ## Findings — app side (for information)
 

@@ -355,3 +355,24 @@ Result (procedure above; `SOURCE_DATE_EPOCH=1763337600`; JC6432 only):
   `screen` +5); `count_deps.py --compare`: new include edges `States/ColorState → Preferences/PresentationPrefs`
   and `States/MainState → Logic`, the rest weights; `gen_deps_doc.py check` OK (JC6416, 417 edges, 7,504
   references); other contract strings unchanged; edited files `w/crlf` (`DisplayPrefs.*` `w/lf`, F20).
+
+## שרשרת הכלים: espressif32 9.0.0 (U2, ענף `toolchain-upgrade`)
+
+לא סנכרון מהפרודקשן: שינוי חוזה 7 בהחלטת הבעלים (9.12.2026). הפרודקשן נשאר על espressif32 6.12.0. פירוט:
+`docs/toolchain.md`; רשומת הצעדים: `refactor-log.md`, "שדרוג שרשרת הכלים".
+
+- **הבסיס הבינארי השתנה.** מ-U2 ה-repo נבנה בשרשרת כלים אחרת מהפרודקשן, ולכן אין עוד השוואה בינארית ישירה
+  בין ה-repo לפרודקשן. בסנכרון הבא מהפרודקשן שיטת ההשוואה הדיפרנציאלית (מ-Sync 7) נשארת: הפרודקשן לפני /
+  אחרי נבנה על 6.12.0, ה-repo לפני / אחרי על 9.0.0, ומשווים את השינויים, לא את התמונות.
+- **הנתיב של הליבה נכנס לבינארי.** `__FILE__` בכותרות של הליבה ושל הספריות מכניס את הנתיב המלא של החבילה
+  לתמונה. לכן אותו מקור נותן תמונה שתלויה במחשב ובנתיב. אחרי התקנת 9.0.0 ליבת 2.0.17 עברה לתיקייה
+  `framework-arduinoespressif32@3.20017.241212+sha.dcc1105b` (28 תווים יותר), ותמונת 6.12.0 של כל דגם גדלה
+  ב-336 בתים (12 מופעים × 28) בלי שינוי קוד: JC6432 2,071,520 (Sync 9) → 2,071,856. גדלי Sync 1–9 נבנו עם
+  הנתיב הקודם. רעיון לבנייה שלא תלויה בנתיב: P19.
+- **bootloader, טבלת מחיצות, `boot_app0`** (SHA-256, 16 התווים הראשונים):
+
+  | קובץ | 6.12.0 | 9.0.0 |
+  |------|--------|-------|
+  | `bootloader.bin` | 17,568 בתים, `0957B3CFDBD1A650` | 23,536 בתים, `063D3B00CB23891B` (לא נצרב; ההתקנה בכבל שומרת את הישן) |
+  | `partitions.bin` | 3,072 בתים, `BD0F7954ACA2EF7D` | זהה |
+  | `boot_app0.bin` | `F94C5D786A7A8FAB` | זהה (בכל תיקיות הליבה המותקנות) |
