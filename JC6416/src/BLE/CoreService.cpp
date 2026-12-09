@@ -11,6 +11,7 @@
 #include "TextCommandHandler.h"
 #include "Logic.h"
 #include "Preferences/UserPreferences.h"
+#include <esp_mac.h>
 
 extern bool            deviceConnected;
 extern UserPreferences userPreferences;
