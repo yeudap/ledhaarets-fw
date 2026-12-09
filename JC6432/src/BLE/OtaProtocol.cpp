@@ -17,7 +17,6 @@
 
 #include "OtaProtocol.h"
 #include <Logic.h>
-#include <esp_task_wdt.h>
 
 extern Logic bl;
 
@@ -718,9 +717,6 @@ void OtaProtocol::_workerTaskLoop()
                 uint8_t percent = _totalSize > 0 ? (_receivedBytes * 100) / _totalSize : 0;
                 bl.updateState.showUpdateProgress(percent);
             }
-
-            // Feed watchdog
-            esp_task_wdt_reset();
         }
         uint32_t now = millis();
         if (_lastDataTime > 0 && (now - _lastDataTime) > 5000)
