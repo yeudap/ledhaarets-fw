@@ -38,8 +38,10 @@ even if it looks like a pure rename or move.
    standard from the framework (`gnu++2a`), no `platform_packages`, pinned `lib_deps` (Adafruit GFX
    2.0.0, HUB75 3.1.3, NimBLE-Arduino 2.6.0). Owner's decision of 9.12.2026 (contract change, steps
    U1–U2 on branch `toolchain-upgrade`). Production stays on `espressif32 @ 6.12.0` / Arduino-ESP32
-   2.0.17 until the owner declares the upgrade production; cable installs keep the IDF 4.4
-   bootloader. Details, compatibility checks and the warning baseline: `docs/toolchain.md`. Never
+   2.0.17 until major 8; U1 alone goes to production now, by hand (`docs/production-u1.md`). Cable
+   installs of major 8 write the bootloader built with 9.0.0; clocks in the field keep their IDF 4.4
+   bootloader. The build tool is blocked for 9.0.0 builds until it is fixed (owner's decisions of
+   10.12.2026, `docs/toolchain.md` §9). Details, compatibility checks and the warning baseline: `docs/toolchain.md`. Never
    upgrade platform or libraries as part of a refactor step.
 
 Reference snapshots of contracts live in `docs/contracts/`: the BLE contract (`ble.md`, with
@@ -58,7 +60,8 @@ report it. Do not "fix" either side.
   constraints — the source of truth for "why", read it before proposing structure).
 - `docs/refactor-log.md` — one entry per approved step, plus a "Findings" section.
 - `docs/toolchain.md` — the toolchain upgrade (contract 7): versions, compatibility checks with field
-  clocks, the warning baseline, the memory measurement and the clock test matrix.
+  clocks, the warning baseline, the memory measurement, the clock test matrix and the final status (§9).
+- `docs/production-u1.md` — the owner's instructions for bringing U1 into production by hand.
 - `../docs/environment.md` (shared, in `C:\Users\yeuda\LedHaarets\docs`) — background snapshot of
   the LED Haarets environment (exported 14/10/2026). Context only; the code is the source of truth.
 - `../docs/protocol-map.md` (shared) — for each BLE command, the app sender and the firmware
