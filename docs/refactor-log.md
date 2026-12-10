@@ -2109,7 +2109,8 @@ recorded under **Findings** and is not fixed in code as part of a refactor step.
 - **U3** (מסמכים): `toolchain.md` (חדש), חוזה 7 ובדיקה 1 ב-`CLAUDE.md`, פרק שרשרת הכלים ב-`baseline.md`,
   כאן: הרשומה הזו, "Decisions", "Planned for next production release", P18, P19, F36, F37, F38, ו-F39 (נמצא
   בסיווג האזהרות של JC6432).
-- **הבא:** מטריצת בדיקות השעון (`toolchain.md` §8); הצעד של `find_boot_app0` בכלי הבנייה (באישור
+- **הבא:** מטריצת בדיקות השעון (`toolchain.md` §8; תמונות הבדיקה, סדר העדיפות והסבב לכל דגם מוכנים,
+  10.12.2026; נוספה בדיקה 7א, ניתוק חשמל באמצע OTA); הצעד של `find_boot_app0` בכלי הבנייה (באישור
   הבעלים); דף הוראות המעבר לפרודקשן בסוף.
 
 ### Decisions
