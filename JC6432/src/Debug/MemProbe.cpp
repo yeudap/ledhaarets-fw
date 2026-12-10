@@ -18,8 +18,8 @@
 
 namespace {
 
-constexpr int kSlots  = 288;  // live allocations tracked
-constexpr int kEvents = 96;   // display event log
+constexpr int kSlots  = 448;  // live allocations tracked (288 overflowed in the display window)
+constexpr int kEvents = 128;  // display event log
 constexpr int kFrames = 4;    // return addresses per record
 constexpr int kTasks  = 24;
 constexpr uint32_t kCapsDefault = 0xFFFFFFFFu;  // malloc() path on IDF 4.4: caps chosen inside the heap
