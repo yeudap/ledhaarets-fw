@@ -3,6 +3,9 @@
 #include "Logic.h"
 #include "Preferences/SystemPrefs.h"
 #include "Preferences/DisplayPrefs.h"
+#ifdef LH_DEBUG
+#include "Debug/MemProbe.h"
+#endif
 
 extern ButtonCommand currentButtonCommand;
 extern MenuCommand currentMenuCommand;
@@ -24,6 +27,9 @@ void setup()
   hardwareModel = detectHardwareModel();
   configureHardware(hardwareModel);
   Serial.printf("LEDHAARETS %s v%s HW:%s\n", Metadata::model, Metadata::SWversion, Metadata::HWversion);
+#ifdef LH_DEBUG
+  MemProbe::bootReport();
+#endif
   initDisplay();  
   strings.setStringsHeb();
   logoScreen.printScreen();
@@ -45,6 +51,9 @@ void setup()
   migratePlaceFields();
   initPlace();
   bl.init();
+#ifdef LH_DEBUG
+  MemProbe::point("ble");
+#endif
   if (okButton.isPushed())
   {
     Serial.println("force_reset");
